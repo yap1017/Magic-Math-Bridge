@@ -1,0 +1,1845 @@
+<!DOCTYPE html>
+<html lang="zh-MY">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Magic Math Bridge | 魔法数学桥</title>
+    <style>
+        /* ================= CSS 视觉与动画 ================= */
+        :root {
+            --bg-color: #f3f4f6;
+            --primary-green: #58cc02;
+            --primary-green-shadow: #46a302;
+            --num-orange: #ff9600;
+            --num-orange-shadow: #cc7800;
+            --var-blue: #1cb0f6;
+            --var-blue-shadow: #1899d6;
+            --bridge-purple: #ce82ff;
+            --bridge-purple-shadow: #a568cc;
+            --text-main: #3c3c3c;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            background-image: radial-gradient(#e5e7eb 2px, transparent 2px);
+            background-size: 20px 20px;
+            margin: 0; padding: 0; color: var(--text-main);
+            display: flex; flex-direction: column; align-items: center; min-height: 100vh;
+            overflow-x: hidden; touch-action: manipulation;
+            transition: background-color 0.5s ease;
+        }
+
+        /* 🌐 语言切换系统 */
+        .lang-zh .txt-bm, .lang-zh .txt-en { display: none !important; }
+        .lang-bm .txt-zh, .lang-bm .txt-en { display: none !important; }
+        .lang-en .txt-zh, .lang-en .txt-bm { display: none !important; }
+
+        .lang-btn {
+            position: fixed; top: 15px; right: 15px; background: white; border: 2px solid #e2e8f0;
+            border-radius: 20px; padding: 8px 15px; font-weight: bold; color: #64748b;
+            cursor: pointer; z-index: 5000; box-shadow: 0 4px 0 #e2e8f0; display: flex; align-items: center; gap: 5px;
+        }
+        .lang-btn:active { transform: translateY(4px); box-shadow: 0 0 0 transparent; }
+
+        .screen { display: none; width: 100%; max-width: 800px; padding: 20px; text-align: center; box-sizing: border-box; }
+        .screen.active { display: flex; flex-direction: column; align-items: center; animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+
+        @keyframes popIn { 0% { opacity: 0; transform: scale(0.8); } 100% { opacity: 1; transform: scale(1); } }
+        @keyframes float { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-15px); } }
+        @keyframes magic-flash { 0% { transform: scale(1); box-shadow: 0 0 0px var(--bridge-purple); } 50% { transform: scale(1.2) rotate(5deg); box-shadow: 0 0 30px var(--bridge-purple); background-color: white; color: var(--bridge-purple); } 100% { transform: scale(1); } }
+        @keyframes bridge-pulse { 0%, 100% { text-shadow: 0 0 10px var(--bridge-purple); } 50% { text-shadow: 0 0 30px var(--bridge-purple), 0 0 10px white; transform: scale(1.1); } }
+        @keyframes pulsate { 0%, 100% { transform: scale(1); box-shadow: 0 0 0px var(--num-orange); } 50% { transform: scale(1.05); box-shadow: 0 0 20px var(--num-orange); } }
+        @keyframes shake { 0%, 100% { transform: translateX(0); } 20%, 60% { transform: translateX(-10px); } 40%, 80% { transform: translateX(10px); } }
+        @keyframes bounceIn { 0% { transform: scale(0.1); opacity: 0; } 60% { transform: scale(1.2); opacity: 1; } 100% { transform: scale(1); } }
+
+        /* 🔥 封面的动态背景与发光 */
+        .floating-bg { position: absolute; top: 0; left: 0; width: 100%; height: 100%; overflow: hidden; z-index: 0; pointer-events: none; }
+        .floating-bg span { position: absolute; bottom: -100px; font-size: 2.5rem; font-weight: bold; color: rgba(100, 116, 139, 0.2); animation: floatUp 12s linear infinite; opacity: 0; }
+        @keyframes floatUp { 0% { transform: translateY(0) rotate(0deg); opacity: 0; } 10% { opacity: 0.6; } 90% { opacity: 0.6; } 100% { transform: translateY(-120vh) rotate(360deg); opacity: 0; } }
+        .game-title { font-size: 3.5rem; margin: 10px 0 5px; background: linear-gradient(45deg, #4338ca, #ce82ff); -webkit-background-clip: text; color: transparent; text-shadow: 2px 2px 0px rgba(255,255,255,0.8); z-index: 10; position: relative; padding-bottom: 5px; }
+        .subtitle-glow { color: #8b5cf6; font-size: 1.4rem; font-weight: bold; letter-spacing: 2px; text-transform: uppercase; margin-bottom: 40px; animation: bridge-pulse 2s infinite; z-index: 10; position: relative; }
+        .mascot-container { position: relative; display: inline-block; margin-top: 20px; z-index: 10; }
+        .magic-glow { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); width: 140px; height: 140px; background: radial-gradient(circle, rgba(206,130,255,0.5) 0%, transparent 70%); border-radius: 50%; animation: pulsate 2s infinite; z-index: -1; }
+        .splash-btn { width: 85%; max-width: 350px; padding: 12px 20px; justify-content: center; text-align: left; position: relative; z-index: 10; }
+
+        .mascot { font-size: 6rem; animation: float 3s ease-in-out infinite; margin-bottom: 20px; text-shadow: 0 10px 15px rgba(0,0,0,0.1); }
+        
+        .bubble {
+            background: white; border: 2px solid #e5e5e5; border-radius: 20px; padding: 15px 25px;
+            font-size: 1.2rem; font-weight: bold; color: #4b5563; position: relative;
+            margin: 0 auto 30px; max-width: 90%; box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+            display: inline-block; line-height: 1.4;
+        }
+        .bubble::after { content: ''; position: absolute; bottom: -10px; left: 50%; transform: translateX(-50%); border-width: 10px 10px 0; border-style: solid; border-color: white transparent transparent transparent; }
+
+        .btn {
+            background: white; color: var(--text-main); border: 2px solid #e5e5e5;
+            padding: 15px 30px; border-radius: 16px; font-size: 1.2rem; font-weight: bold;
+            cursor: pointer; transition: all 0.1s; box-shadow: 0 6px 0 #e5e5e5;
+            display: flex; align-items: center; justify-content: center; gap: 10px; margin: 10px auto; width: 80%; max-width: 350px;
+        }
+        .btn:active { transform: translateY(6px); box-shadow: 0 0px 0 transparent; }
+        .btn-play { background: var(--primary-green); color: white; border: none; box-shadow: 0 6px 0 var(--primary-green-shadow); font-size: 1.5rem; padding: 20px; }
+        .btn-play:active { box-shadow: 0 0px 0 transparent; }
+        .btn-danger { background: #ff4b4b; color: white; border: none; box-shadow: 0 6px 0 #cc3c3c; padding: 10px 20px; font-size: 1rem; width: auto; margin-top: 40px; }
+        .btn-fire { background: #ff7e67; color: white; border: none; box-shadow: 0 6px 0 #e85a4f; }
+        .btn-fire:active { box-shadow: 0 0px 0 transparent; }
+        .splash-btn-secondary { border-color: var(--bridge-purple); color: var(--bridge-purple); }
+
+        .level-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; width: 100%; max-width: 400px; margin: 0 auto; padding: 10px; box-sizing: border-box; }
+        .level-btn {
+            background: white; border: 2px solid #e2e8f0; border-radius: 16px; font-size: 1.8rem; font-weight: bold; 
+            padding: 20px 0; cursor: pointer; transition: all 0.1s; display: flex; flex-direction: column; align-items: center; justify-content: center;
+            color: var(--var-blue); box-shadow: 0 6px 0 #e2e8f0;
+        }
+        .level-btn:active { transform: translateY(6px); box-shadow: 0 0 0 transparent; }
+        .level-btn.completed { background: var(--primary-green); color: white; border-color: var(--primary-green-shadow); box-shadow: 0 6px 0 var(--primary-green-shadow); }
+        .level-stage-title { width: 100%; text-align: left; color: #64748b; font-weight: bold; margin: 25px 0 10px 10px; font-size: 1.1rem; }
+
+        .game-board { display: flex; align-items: center; justify-content: center; gap: 10px; margin: 20px 0; min-height: 180px; width: 100%; flex-wrap: wrap; }
+        .zone { 
+            flex: 1; min-width: 120px; min-height: 120px; border: 3px dashed #cbd5e1; border-radius: 20px; 
+            display: flex; align-items: center; justify-content: center; gap: 10px; padding: 15px; 
+            background: rgba(255,255,255,0.6); transition: 0.3s; flex-wrap: wrap; align-content: center;
+        }
+        .zone.drag-over { background: rgba(206, 130, 255, 0.2); border-color: var(--bridge-purple); transform: scale(1.02); }
+        .bridge { font-size: 4rem; color: var(--bridge-purple); animation: bridge-pulse 2s infinite; font-weight: bold; user-select: none; margin: 0 10px; }
+
+        .block {
+            padding: 15px 25px; border-radius: 16px; font-size: 1.8rem; font-weight: bold; color: white;
+            cursor: grab; user-select: none; box-shadow: 0 6px 0 rgba(0,0,0,0.2);
+            transition: transform 0.1s, box-shadow 0.1s; display: inline-flex; align-items: center; justify-content: center;
+            touch-action: none;
+        }
+        .block:active, .block.dragging { cursor: grabbing; transform: translateY(4px) scale(1.1); box-shadow: 0 2px 0 rgba(0,0,0,0.2); z-index: 100; }
+        .block.dragging { pointer-events: none; }
+        .block.num { background-color: var(--num-orange); background-image: radial-gradient(rgba(255,255,255,0.3) 3px, transparent 3px); background-size: 12px 12px; }
+        .block.num-op { background-color: #ec4899; box-shadow: 0 6px 0 #be185d; }
+        .block.var { background-color: var(--var-blue); box-shadow: 0 6px 0 var(--var-blue-shadow), inset 0 5px 10px rgba(255,255,255,0.4); }
+        .block.locked { cursor: default; opacity: 1; } 
+        .block.locked:active { transform: none; box-shadow: 0 6px 0 rgba(0,0,0,0.2); }
+        
+        .block.bracket {
+            background: transparent; box-shadow: none; color: #64748b; font-size: 3.5rem;
+            padding: 0 2px; cursor: default; transform: none !important;
+        }
+        .block.bracket:active { box-shadow: none; transform: none; }
+
+        .top-bar { display: flex; justify-content: space-between; align-items: center; font-weight: bold; color: #64748b; margin-bottom: 20px; width: 100%; padding: 0 10px; box-sizing: border-box; gap: 10px; }
+        .btn-home { background: white; border: 2px solid #e2e8f0; border-radius: 12px; font-size: 1.2rem; cursor: pointer; padding: 8px 12px; box-shadow: 0 4px 0 #e2e8f0; transition: 0.1s; display: flex; align-items: center; justify-content: center; color: #64748b; }
+        .btn-home:active { transform: translateY(4px); box-shadow: 0 0 0 transparent; }
+        
+        .progress-bar { flex-grow: 1; height: 15px; background: #e2e8f0; border-radius: 10px; overflow: hidden; position: relative; }
+        .progress-fill { height: 100%; background: var(--primary-green); width: 0%; transition: width 0.5s ease-out; }
+        
+        /* 极速模式进度条特效 */
+        .time-attack-bar { background: #fca5a5; }
+        .time-attack-fill { background: #ef4444; transition: width 1s linear; }
+
+        .btn-hint {
+            background: #fffbeb; color: #d97706; border: 2px solid #fde68a;
+            border-radius: 20px; padding: 8px 15px; font-size: 1rem; font-weight: bold;
+            cursor: pointer; box-shadow: 0 4px 0 #fde68a; margin: -15px auto 15px;
+            display: flex; align-items: center; justify-content: center; gap: 5px; transition: 0.1s;
+            position: relative; 
+        }
+        .btn-hint:active { transform: translateY(4px); box-shadow: 0 0 0 transparent; }
+        
+        .badge {
+            background: #ef4444; color: white; border-radius: 50%;
+            width: 22px; height: 22px; display: none; align-items: center; justify-content: center;
+            font-size: 0.8rem; font-weight: bold; position: absolute; top: -8px; right: -8px;
+            animation: bounceIn 0.3s ease; box-shadow: 0 2px 5px rgba(0,0,0,0.2);
+        }
+        
+        .modal-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0, 0, 0, 0.6); z-index: 2000;
+            display: none; align-items: center; justify-content: center;
+        }
+        .modal-overlay.active { display: flex; animation: fadeIn 0.3s; }
+        @keyframes fadeIn { 0% { opacity: 0; } 100% { opacity: 1; } }
+        
+        .hint-box {
+            background: white; border-radius: 24px; padding: 30px; max-width: 90%; width: 400px;
+            text-align: center; box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            animation: popIn 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            max-height: 80vh; overflow-y: auto;
+        }
+        .hint-title { font-size: 1.5rem; color: #d97706; font-weight: bold; margin-bottom: 15px; }
+        .hint-text { font-size: 1.1rem; color: #4b5563; line-height: 1.6; text-align: left; margin-bottom: 20px; }
+        .hint-visual {
+            background: #f3f4f6; padding: 15px; border-radius: 12px; margin: 15px 0;
+            font-size: 1.5rem; font-weight: bold; color: #374151; letter-spacing: 2px;
+        }
+        .hint-visual span.red { color: #ef4444; }
+        .hint-visual span.green { color: #10b981; }
+
+        #mcq-section { display: none; width: 100%; flex-direction: column; align-items: center; margin-top: 10px; }
+        #mcq-section.visible { display: flex; animation: bounceIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275); }
+        .mcq-title { font-size: 1.3rem; font-weight: bold; color: #4338ca; margin-bottom: 15px; }
+        .mcq-container { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; width: 100%; max-width: 400px; }
+        .mcq-btn {
+            background: white; border: 2px solid #e2e8f0; border-radius: 16px; font-size: 1.8rem; font-weight: bold; 
+            padding: 15px; color: var(--var-blue); cursor: pointer; box-shadow: 0 6px 0 #e2e8f0; transition: all 0.1s;
+        }
+        .mcq-btn:active { transform: translateY(6px); box-shadow: 0 0 0 transparent; }
+        .mcq-btn.correct { background: var(--primary-green); color: white; border-color: var(--primary-green-shadow); box-shadow: 0 6px 0 var(--primary-green-shadow); }
+        .mcq-btn.wrong { background: #ff4b4b; color: white; border-color: #cc3c3c; box-shadow: 0 6px 0 #cc3c3c; animation: shake 0.5s; }
+
+        #success-overlay {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(255, 255, 255, 0.95); z-index: 1000;
+            display: none; flex-direction: column; align-items: center; justify-content: center;
+        }
+        #success-overlay.active { display: flex; animation: popIn 0.5s ease; }
+        .huge-star { font-size: 8rem; animation: bounceIn 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275); margin-bottom: 20px; }
+        .success-text { font-size: 2.5rem; color: var(--primary-green); font-weight: bold; margin-bottom: 10px; }
+
+        /* 🔥 出题器专属样式 */
+        .creator-display {
+            background: white; border: 2px solid #e5e5e5; border-radius: 20px; padding: 20px;
+            font-size: 2rem; font-weight: bold; color: var(--text-main); letter-spacing: 2px;
+            margin: 0 auto 15px; width: 100%; max-width: 350px; min-height: 80px; box-shadow: 0 6px 15px rgba(0,0,0,0.05);
+            display: flex; align-items: center; justify-content: center; flex-wrap: wrap; word-break: break-all;
+        }
+        .creator-grid {
+            display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; width: 100%; max-width: 350px; margin: 0 auto;
+        }
+        .creator-btn {
+            background: white; border: 2px solid #e2e8f0; border-radius: 12px; font-size: 1.6rem; font-weight: bold; 
+            padding: 15px 0; cursor: pointer; transition: all 0.1s; color: #4b5563; box-shadow: 0 4px 0 #e2e8f0;
+        }
+        .creator-btn:active { transform: translateY(4px); box-shadow: 0 0 0 transparent; }
+
+        /* 🔥 自动出题模态框样式 */
+        .stage-toggle-grid {
+            display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin: 15px 0;
+        }
+        .stage-toggle-btn {
+            background: white; border: 2px solid #e2e8f0; border-radius: 12px; padding: 10px;
+            font-size: 0.95rem; font-weight: bold; color: #64748b; cursor: pointer; transition: 0.2s;
+        }
+        .stage-toggle-btn.selected {
+            background: #e0e7ff; border-color: #6366f1; color: #4f46e5;
+        }
+        .number-input-row {
+            display: flex; align-items: center; justify-content: space-between;
+            background: #f3f4f6; padding: 10px 20px; border-radius: 15px; margin-bottom: 15px;
+        }
+        .number-input-row span { font-size: 1.1rem; font-weight: bold; color: #4b5563; }
+        .number-input-row input {
+            width: 60px; font-size: 1.2rem; font-weight: bold; text-align: center;
+            border: 2px solid #cbd5e1; border-radius: 10px; padding: 5px; outline: none; color: var(--var-blue);
+        }
+
+        /* 🎉 撒花特效 (Confetti) */
+        .confetti { position: fixed; width: 12px; height: 12px; z-index: 9999; pointer-events: none; animation: fall linear forwards; }
+        @keyframes fall { 0% { transform: translateY(-10vh) rotate(0deg); opacity: 1; } 100% { transform: translateY(110vh) rotate(720deg); opacity: 0; } }
+        
+        /* 📝 解题记录板样式 */
+        .history-row {
+            background: #f8fafc; border-left: 4px solid var(--bridge-purple); padding: 12px;
+            margin-bottom: 10px; border-radius: 8px; font-size: 1.4rem; font-weight: bold; letter-spacing: 1px;
+            color: #334155; display: flex; align-items: center; justify-content: center;
+            animation: fadeIn 0.3s ease; box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+        .history-row span { margin: 0 8px; }
+
+        /* ⏱️ 时间动画特效 */
+        .time-float {
+            position: absolute; font-size: 1.5rem; font-weight: bold; color: #10b981;
+            z-index: 2000; animation: floatUpTime 1s forwards ease-out; pointer-events: none;
+        }
+        .time-float.negative { color: #ef4444; }
+        @keyframes floatUpTime { 0% { transform: translateY(0) scale(1); opacity: 1; } 100% { transform: translateY(-50px) scale(1.5); opacity: 0; } }
+
+    </style>
+</head>
+<body class="lang-zh"> <!-- 默认中文 -->
+
+    <!-- 🌐 全局语言切换按钮 -->
+    <button class="lang-btn" onclick="toggleLanguage()">
+        🌐 <span id="current-lang-text">中/EN/BM</span>
+    </button>
+
+    <!-- 主页 -->
+    <div id="screen-splash" class="screen active" style="position: relative; overflow: hidden; padding-top: 40px;">
+        <div class="floating-bg">
+            <span style="left: 10%; animation-delay: 0s; font-size: 3rem;">+</span>
+            <span style="left: 80%; animation-delay: 1.5s; color: var(--num-orange);">x</span>
+            <span style="left: 25%; animation-delay: 3s; color: var(--var-blue); font-size: 3.5rem;">÷</span>
+            <span style="left: 70%; animation-delay: 4.5s; color: var(--bridge-purple);">( )</span>
+            <span style="left: 40%; animation-delay: 6s; color: #ef4444; font-size: 4rem;">-</span>
+            <span style="left: 85%; animation-delay: 7.5s; color: var(--primary-green);">×</span>
+            <span style="left: 15%; animation-delay: 9s; color: #ec4899;">y</span>
+            <span style="left: 60%; animation-delay: 10.5s; font-size: 3rem; color: #8b5cf6;">=</span>
+        </div>
+
+        <div class="mascot-container">
+            <div class="magic-glow"></div>
+            <div class="mascot" style="margin-bottom: 0;">🧙‍♂️</div>
+        </div>
+        
+        <h1 class="game-title">
+            <span class="txt-zh">魔法数学桥</span><span class="txt-en">Magic Math Bridge</span><span class="txt-bm">Jambatan Algebra Ajaib</span>
+        </h1>
+        <div class="subtitle subtitle-glow">
+            <span class="txt-zh">Magic Math Bridge</span><span class="txt-en">Algebra Adventure</span><span class="txt-bm">Pengembaraan Algebra</span>
+        </div>
+        
+        <button class="btn btn-play splash-btn" onclick="initLevelSelect()">
+            <div style="font-size: 2.2rem; margin-right: 15px;">▶️</div>
+            <div>
+                <div style="font-size: 1.5rem;"><span class="txt-zh">开始冒险</span><span class="txt-en">Play Now</span><span class="txt-bm">Mula Main</span></div>
+                <div style="font-size: 1rem; font-weight: normal; opacity: 0.9;"><span class="txt-zh">常规关卡</span><span class="txt-en">Standard Mode</span><span class="txt-bm">Mod Biasa</span></div>
+            </div>
+        </button>
+        
+        <button class="btn btn-fire splash-btn" onclick="initTimeAttack()">
+            <div style="font-size: 2.2rem; margin-right: 15px;">🔥</div>
+            <div>
+                <div style="font-size: 1.5rem;"><span class="txt-zh">极速挑战</span><span class="txt-en">Time Attack</span><span class="txt-bm">Cabaran Pantas</span></div>
+                <div style="font-size: 1rem; font-weight: normal; opacity: 0.9;">⏱️ 60s Rush</div>
+            </div>
+        </button>
+
+        <button class="btn splash-btn-secondary" onclick="openCreator()">
+            <div style="font-size: 1.8rem; margin-right: 15px;">🛠️</div>
+            <div>
+                <div style="font-size: 1.2rem;"><span class="txt-zh">自定义出题</span><span class="txt-en">Custom Level</span><span class="txt-bm">Bina Soalan</span></div>
+                <div style="font-size: 0.9rem; font-weight: normal; opacity: 0.8;"><span class="txt-zh">老师/家长出题</span><span class="txt-en">Teacher / Parent Maker</span><span class="txt-bm">Untuk Guru & Ibu Bapa</span></div>
+            </div>
+        </button>
+    </div>
+
+    <!-- 🛠️ 出题实验室屏幕 -->
+    <div id="screen-creator" class="screen">
+        <h1 style="font-size: 2.2rem; margin-top: 0;">
+            <span class="txt-zh">🛠️ 出题实验室</span><span class="txt-en">🛠️ Equation Lab</span><span class="txt-bm">🛠️ Makmal Persamaan</span>
+        </h1>
+        <div class="subtitle" style="margin-bottom: 20px;">
+            <span class="txt-zh">创造你的专属魔法</span><span class="txt-en">Create Your Magic</span><span class="txt-bm">Cipta Magik Anda</span>
+        </div>
+        
+        <div id="creator-error" style="color: #ef4444; background: #fee2e2; border: 2px solid #fca5a5; border-radius: 12px; padding: 12px; margin-bottom: 15px; font-size: 1.1rem; font-weight: bold; display: none; width: 100%; max-width: 350px; box-sizing: border-box; line-height: 1.4;"></div>
+
+        <div class="creator-display" id="creator-display"></div>
+        
+        <div style="font-size: 0.85em; color: #6b7280; margin-bottom: 20px; text-align: left; max-width: 350px; background: #fffbeb; padding: 10px; border-radius: 10px; border: 1px dashed #fde68a;">
+            💡 <b><span class="txt-zh">提示 / Tips</span><span class="txt-en">Tips</span><span class="txt-bm">Tips</span>:</b><br>
+            <span class="txt-zh">乘法请把字母写前面，如: <b>x × 2 = 10</b></span>
+            <span class="txt-en">Put variable first for multiplication: <b>x × 2 = 10</b></span>
+            <span class="txt-bm">Sila tulis huruf di depan untuk darab: <b>x × 2 = 10</b></span>
+        </div>
+
+        <div class="creator-grid">
+            <button class="creator-btn" onclick="addToken('7')">7</button>
+            <button class="creator-btn" onclick="addToken('8')">8</button>
+            <button class="creator-btn" onclick="addToken('9')">9</button>
+            <button class="creator-btn" style="color: #ec4899;" onclick="addToken('÷')">÷</button>
+            
+            <button class="creator-btn" onclick="addToken('4')">4</button>
+            <button class="creator-btn" onclick="addToken('5')">5</button>
+            <button class="creator-btn" onclick="addToken('6')">6</button>
+            <button class="creator-btn" style="color: #ec4899;" onclick="addToken('×')">×</button>
+            
+            <button class="creator-btn" onclick="addToken('1')">1</button>
+            <button class="creator-btn" onclick="addToken('2')">2</button>
+            <button class="creator-btn" onclick="addToken('3')">3</button>
+            <button class="creator-btn" style="color: #ef4444;" onclick="addToken('-')">-</button>
+            
+            <button class="creator-btn" style="color: #64748b;" onclick="addToken('(')">(</button>
+            <button class="creator-btn" onclick="addToken('0')">0</button>
+            <button class="creator-btn" style="color: #64748b;" onclick="addToken(')')">)</button>
+            <button class="creator-btn" style="color: #10b981;" onclick="addToken('+')">+</button>
+
+            <button class="creator-btn" style="color: var(--var-blue);" onclick="addVarToken()" title="Variable">❓</button>
+            <button class="creator-btn" style="color: var(--bridge-purple);" onclick="addToken('=')">=</button>
+            <button class="creator-btn" style="color: #ef4444; font-size: 1.1rem;" onclick="delToken()">DEL</button>
+            <button class="creator-btn" style="background: var(--primary-green); color: white; border-color: var(--primary-green-shadow);" onclick="handleCreatorSubmit()">▶️</button>
+            
+            <button class="creator-btn" style="grid-column: span 4; background: #8b5cf6; color: white; border-color: #7c3aed; box-shadow: 0 4px 0 #6d28d9; font-size: 1.3rem; margin-top: 5px;" onclick="openAutoGenModal()">
+                🎲 <span class="txt-zh">一键自动出题</span><span class="txt-en">Auto Generate</span><span class="txt-bm">Auto-Bina Soalan</span>
+            </button>
+        </div>
+        
+        <button class="btn-home" style="margin-top: 30px; width: 80%; max-width: 350px;" onclick="switchScreen('screen-splash')">
+            🏠 <span class="txt-zh">返回主页</span><span class="txt-en">Back Home</span><span class="txt-bm">Kembali</span>
+        </button>
+    </div>
+
+    <!-- 🔥 自动出题设定面板 -->
+    <div id="auto-gen-modal" class="modal-overlay">
+        <div class="hint-box" style="padding: 20px;">
+            <div class="hint-title" style="color: #7c3aed;">
+                🎲 <span class="txt-zh">自动生成题库</span><span class="txt-en">Auto Generator</span><span class="txt-bm">Auto-Bina Soalan</span>
+            </div>
+            <div style="color: #64748b; font-size: 0.95rem; margin-bottom: 15px;">
+                <span class="txt-zh">选择你想自动生成的题目类型</span>
+                <span class="txt-en">Choose settings for random questions</span>
+                <span class="txt-bm">Pilih tetapan untuk soalan rawak</span>
+            </div>
+            
+            <div class="number-input-row">
+                <span><span class="txt-zh">题目数量:</span><span class="txt-en">Amount:</span><span class="txt-bm">Bilangan:</span></span>
+                <input type="number" id="auto-count" min="1" max="10" value="5">
+            </div>
+
+            <div style="text-align: left; font-weight: bold; color: #4b5563; font-size: 1rem;">
+                <span class="txt-zh">难度阶段 (可多选):</span><span class="txt-en">Stages (Multi-select):</span><span class="txt-bm">Tahap (Boleh pilih banyak):</span>
+            </div>
+            <div class="stage-toggle-grid" id="stage-toggles">
+                <!-- 动态生成按钮 -->
+            </div>
+
+            <div style="display: flex; gap: 10px; margin-top: 20px;">
+                <button class="btn" style="flex: 1; padding: 10px;" onclick="closeAutoGenModal()">
+                    <span class="txt-zh">取消</span><span class="txt-en">Cancel</span><span class="txt-bm">Batal</span>
+                </button>
+                <button class="btn btn-play" style="flex: 1; padding: 10px; font-size: 1.2rem; background: #8b5cf6; box-shadow: 0 4px 0 #6d28d9;" onclick="startAutoGen()">
+                    <span class="txt-zh">开始</span><span class="txt-en">Start</span><span class="txt-bm">Mula</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 关卡选择列表 -->
+    <div id="screen-levels" class="screen" style="overflow-y: auto; padding-bottom: 40px;">
+        <h1 style="font-size: 2.2rem;">
+            <span class="txt-zh">选择关卡</span><span class="txt-en">Select Stage</span><span class="txt-bm">Pilih Tahap</span>
+        </h1>
+        <div class="subtitle">
+            <span class="txt-zh">自由选择任何关卡进行挑战！</span>
+            <span class="txt-en">Choose any level to challenge!</span>
+            <span class="txt-bm">Pilih mana-mana tahap untuk dicabar!</span>
+        </div>
+        
+        <div class="level-stage-title">🌟 Stage 1: <span class="txt-zh">加(+)与减(-)</span><span class="txt-en">Add & Sub</span><span class="txt-bm">Tambah & Tolak</span></div>
+        <div class="level-grid" id="grid-stage-1"></div>
+        
+        <div class="level-stage-title">🚀 Stage 2: <span class="txt-zh">乘(×)与除(÷)</span><span class="txt-en">Mul & Div</span><span class="txt-bm">Darab & Bahagi</span></div>
+        <div class="level-grid" id="grid-stage-2"></div>
+
+        <div class="level-stage-title">🧚‍♀️ Stage 3: <span class="txt-zh">转移未知数(- x)</span><span class="txt-en">Move Var (-x)</span><span class="txt-bm">Pindah (- x)</span></div>
+        <div class="level-grid" id="grid-stage-3"></div>
+
+        <div class="level-stage-title">🔮 Stage 4: <span class="txt-zh">除以未知数(÷ y)</span><span class="txt-en">Div by Var (÷y)</span><span class="txt-bm">Pindah (÷ y)</span></div>
+        <div class="level-grid" id="grid-stage-4"></div>
+
+        <div class="level-stage-title">🔥 Stage 5: <span class="txt-zh">同类混合计算</span><span class="txt-en">Mixed Same Type</span><span class="txt-bm">Campuran Sama</span></div>
+        <div class="level-grid" id="grid-stage-5"></div>
+
+        <div class="level-stage-title">👑 Stage 6: <span class="txt-zh">异类混合大挑战</span><span class="txt-en">Ultimate Mixed</span><span class="txt-bm">Kuasa Campuran</span></div>
+        <div class="level-grid" id="grid-stage-6"></div>
+
+        <div class="level-stage-title">🛡️ Stage 7: <span class="txt-zh">括号保护罩</span><span class="txt-en">Bracket Shields ()</span><span class="txt-bm">Kurungan Perisai</span></div>
+        <div class="level-grid" id="grid-stage-7"></div>
+
+        <button class="btn btn-danger" onclick="resetProgress()">
+            🔄 <span class="txt-zh">清除记录</span><span class="txt-en">Reset Progress</span><span class="txt-bm">Padam Rekod</span>
+        </button>
+        <button class="btn-home" style="margin-top: 20px;" onclick="switchScreen('screen-splash')">
+            🏠 <span class="txt-zh">返回</span><span class="txt-en">Back</span><span class="txt-bm">Kembali</span>
+        </button>
+    </div>
+
+    <div id="screen-game" class="screen">
+        <div class="top-bar">
+            <div style="display: flex; gap: 8px;">
+                <button class="btn-home" onclick="handleHomeClick()" title="Home">🏠</button>
+                <button class="btn-home" onclick="restartCurrentLevel()" title="Restart">🔄</button>
+                <button class="btn-home" id="btn-show-history" onclick="showHistoryModal()" title="Steps History" style="color: var(--bridge-purple); border-color: #ce82ff;">📝</button>
+            </div>
+            
+            <!-- 常规进度条 -->
+            <div class="progress-bar" id="normal-progress-container"><div class="progress-fill" id="progress"></div></div>
+            
+            <!-- 极速模式时间条 -->
+            <div class="progress-bar time-attack-bar" id="time-attack-progress-container" style="display: none;">
+                <div class="progress-fill time-attack-fill" id="time-attack-progress" style="width: 100%;"></div>
+                <div id="time-text" style="position: absolute; width: 100%; text-align: center; color: white; font-weight: bold; font-size: 0.8rem; line-height: 15px;">60s</div>
+            </div>
+
+            <span id="score">⭐ <span id="score-text">0</span></span>
+        </div>
+        
+        <div class="bubble" id="instruction-text"></div>
+        
+        <button class="btn-hint" id="btn-hint-main" onclick="showHintModal()">
+            💡 <span class="txt-zh">符号小秘密</span><span class="txt-en">Symbol Secrets</span><span class="txt-bm">Rahsia Simbol</span>
+            <div id="hint-badge" class="badge">1</div>
+        </button>
+        
+        <div class="game-board" id="board" style="position: relative;">
+            <div class="zone" id="zone-left"></div>
+            <div class="bridge">=</div>
+            <div class="zone" id="zone-right"></div>
+        </div>
+        
+        <div id="mcq-section">
+            <div class="mcq-title">✨ <span class="txt-zh">算出答案！</span><span class="txt-en">Calculate it!</span><span class="txt-bm">Kira jawapan!</span></div>
+            <div class="mcq-container" id="mcq-container"></div>
+        </div>
+    </div>
+
+    <!-- 🎉 通关弹窗 -->
+    <div id="success-overlay">
+        <div class="huge-star">🌟</div>
+        <div class="success-text">
+            <span class="txt-zh">太棒了!</span><span class="txt-en">Awesome!</span><span class="txt-bm">Hebat!</span>
+        </div>
+        <div class="subtitle" style="font-size: 1.5rem; color: #4b5563;">
+            <span class="txt-zh">正确答案</span><span class="txt-en">Correct Answer</span><span class="txt-bm">Jawapan Betul</span>
+        </div>
+        <button id="btn-next-level" class="btn btn-play" onclick="nextLevel()" style="margin-top: 30px;">➡️ Next</button>
+    </div>
+
+    <!-- 🏆 全部完成界面 -->
+    <div id="screen-end" class="screen">
+        <div class="mascot" style="font-size: 8rem;">🏆</div>
+        <h1 style="color: var(--num-orange)">
+            <span class="txt-zh">恭喜！</span><span class="txt-en">Congratulations!</span><span class="txt-bm">Tahniah!</span>
+        </h1>
+        <div class="subtitle">
+            <span class="txt-zh">你已精通魔法数学桥的所有阶段！</span>
+            <span class="txt-en">You have mastered the Magic Math Bridge!</span>
+            <span class="txt-bm">Anda telah menguasai Jambatan Algebra Ajaib!</span>
+        </div>
+        <button class="btn btn-play" onclick="showLevelSelect()">🔄 <span class="txt-zh">再次挑战</span><span class="txt-en">Play Again</span><span class="txt-bm">Main Lagi</span></button>
+    </div>
+
+    <!-- ⏱️ 极速挑战结算界面 -->
+    <div id="screen-time-over" class="screen" style="z-index: 10000; position: relative;">
+        <div class="mascot" style="font-size: 6rem;" id="time-over-icon">⏱️</div>
+        <h1 style="color: #ef4444; font-size: 3rem; margin-bottom: 5px;" id="time-over-title">Time's Up!</h1>
+        
+        <div style="font-size: 1.2rem; color: #64748b; margin: 15px 0; background: white; padding: 20px; border-radius: 20px; box-shadow: 0 5px 15px rgba(0,0,0,0.05); width: 85%; max-width: 350px;" id="time-over-stats">
+            <!-- Stats will be injected by JS -->
+        </div>
+        
+        <div style="margin-top: 10px; font-size: 1.2rem; color: var(--num-orange); font-weight: bold;">
+            🏆 Best: <span id="time-attack-high-score">0</span>
+        </div>
+
+        <button class="btn btn-fire" style="margin-top: 25px;" onclick="initTimeAttack()">🔄 <span class="txt-zh">再来一次</span><span class="txt-en">Retry</span><span class="txt-bm">Cuba Lagi</span></button>
+        <button class="btn-home" style="margin-top: 15px; width: 80%; max-width: 350px;" onclick="switchScreen('screen-splash')">🏠 <span class="txt-zh">返回主页</span><span class="txt-en">Home</span><span class="txt-bm">Kembali</span></button>
+    </div>
+
+    <!-- 📝 步骤记录黑板模态框 -->
+    <div id="history-modal" class="modal-overlay">
+        <div class="hint-box" style="padding: 20px;">
+            <div class="hint-title" style="color: var(--bridge-purple);">
+                📝 <span class="txt-zh">解题黑板</span><span class="txt-en">Step History</span><span class="txt-bm">Papan Pengiraan</span>
+            </div>
+            <div style="color: #64748b; font-size: 0.9rem; margin-bottom: 20px;">
+                <span class="txt-zh">回顾你的神奇魔法步骤！</span>
+                <span class="txt-en">Review your magical steps!</span>
+                <span class="txt-bm">Lihat semula langkah magik anda!</span>
+            </div>
+            
+            <div id="history-list" style="max-height: 50vh; overflow-y: auto; margin-bottom: 20px;">
+                <!-- 记录插入处 -->
+            </div>
+
+            <button class="btn btn-play" style="width: 100%; font-size: 1.2rem; background: var(--bridge-purple); box-shadow: 0 4px 0 var(--bridge-purple-shadow);" onclick="closeHistoryModal()">
+                <span class="txt-zh">关闭</span><span class="txt-en">Close</span><span class="txt-bm">Tutup</span>
+            </button>
+        </div>
+    </div>
+
+    <!-- 常规提示模态框 -->
+    <div id="hint-modal" class="modal-overlay">
+        <div class="hint-box">
+            <div class="hint-title" id="hint-title">💡 魔法笔记 Nota Ajaib</div>
+            <div class="hint-text" id="hint-text"></div>
+            <div class="hint-visual" id="hint-visual"></div>
+            <div id="hint-btn-area" style="display: flex; gap: 10px; justify-content: center; margin-top: 15px;"></div>
+        </div>
+    </div>
+
+    <!-- ⚠️ 通用确认弹窗 -->
+    <div id="confirm-modal" class="modal-overlay">
+        <div class="hint-box" style="padding: 25px;">
+            <div class="hint-title" id="confirm-title" style="color: #ef4444; font-size: 1.8rem; margin-bottom: 10px;">⚠️ Amaran</div>
+            <div class="hint-text" id="confirm-text" style="text-align: center; font-weight: bold; margin-bottom: 25px;">
+                <!-- Content will be injected by JS -->
+            </div>
+            <div style="display: flex; gap: 10px; justify-content: center;">
+                <button class="btn" style="flex: 1; padding: 12px; margin: 0;" onclick="closeConfirmModal()">
+                    <span class="txt-zh">取消</span><span class="txt-en">Cancel</span><span class="txt-bm">Batal</span>
+                </button>
+                <button class="btn btn-danger" id="confirm-btn" style="flex: 1; padding: 12px; margin: 0; box-shadow: 0 4px 0 #cc3c3c;" onclick="executeConfirm()">
+                    <span class="txt-zh">确定</span><span class="txt-en">Confirm</span><span class="txt-bm">Pasti</span>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* ================= 🌐 语言切换系统 ================= */
+        const langs = ['zh', 'en', 'bm'];
+        let currentLangIdx = 0;
+        
+        function toggleLanguage() {
+            SoundEngine.playClick();
+            currentLangIdx = (currentLangIdx + 1) % langs.length;
+            const newLang = langs[currentLangIdx];
+            document.body.className = `lang-${newLang}`;
+            
+            const txtMap = { 'zh': '中/EN/BM', 'en': 'EN/BM/中', 'bm': 'BM/中/EN' };
+            document.getElementById('current-lang-text').innerText = txtMap[newLang];
+            
+            // 刷新当前页面的动态文字
+            if (document.getElementById('screen-game').classList.contains('active') && !isTimeAttack && levels[currentLevelIndex]) {
+                updateInstructionText(levels[currentLevelIndex].instruction);
+            }
+        }
+
+        function t(zh, en, bm) {
+            const l = langs[currentLangIdx];
+            return l === 'zh' ? zh : l === 'en' ? en : bm;
+        }
+
+        /* ================= 🎵 魔法音效引擎 ================= */
+        const SoundEngine = {
+            ctx: null,
+            init() {
+                if (!this.ctx) { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); }
+                if (this.ctx.state === 'suspended') { this.ctx.resume(); }
+            },
+            playTone(freq, type, duration, vol=0.05, slideFreq=null) {
+                if (!this.ctx) this.init();
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = type;
+                osc.connect(gain);
+                gain.connect(this.ctx.destination);
+                osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
+                if(slideFreq) osc.frequency.exponentialRampToValueAtTime(slideFreq, this.ctx.currentTime + duration);
+                gain.gain.setValueAtTime(vol, this.ctx.currentTime);
+                gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
+                osc.start();
+                osc.stop(this.ctx.currentTime + duration);
+            },
+            playClick() { this.playTone(600, 'sine', 0.05, 0.05, 300); },
+            playPick()  { this.playTone(300, 'sine', 0.1, 0.05, 700); },
+            playDrop()  { this.playTone(700, 'sine', 0.1, 0.05, 300); },
+            playPop()   { this.playTone(500, 'sine', 0.15, 0.05, 1200); },
+            playError() { this.playTone(150, 'sawtooth', 0.3, 0.05, 120); },
+            playCorrect() {
+                this.playTone(523.25, 'sine', 0.1, 0.05); 
+                setTimeout(() => this.playTone(659.25, 'sine', 0.1, 0.05), 100); 
+                setTimeout(() => this.playTone(783.99, 'sine', 0.3, 0.05), 200); 
+            },
+            playWrong() {
+                this.playTone(200, 'sawtooth', 0.2, 0.05);
+                setTimeout(() => this.playTone(150, 'sawtooth', 0.3, 0.05), 200);
+            },
+            playWin() {
+                [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => { setTimeout(() => this.playTone(f, 'sine', 0.15, 0.05), i * 120); });
+                setTimeout(() => this.playTone(1046.5, 'sine', 0.5, 0.05), 480);
+            }
+        };
+
+        document.addEventListener('click', (e) => {
+            SoundEngine.init();
+            if (e.target.closest('button') && !e.target.closest('.mcq-btn')) SoundEngine.playClick();
+        });
+
+        /* ================= 🎉 撒花特效 (Confetti) ================= */
+        function shootConfetti() {
+            for (let i = 0; i < 80; i++) {
+                let conf = document.createElement('div');
+                conf.className = 'confetti';
+                conf.style.left = Math.random() * 100 + 'vw';
+                conf.style.backgroundColor = ['#ef4444','#10b981','#3b82f6','#f59e0b','#8b5cf6'][Math.floor(Math.random()*5)];
+                conf.style.animationDuration = (Math.random() * 2 + 2) + 's';
+                conf.style.animationDelay = (Math.random() * 0.5) + 's';
+                document.body.appendChild(conf);
+                setTimeout(() => conf.remove(), 3500);
+            }
+        }
+
+        /* ================= 📝 解题步骤记录板 ================= */
+        let stepHistory = [];
+        function recordStep() {
+            setTimeout(() => {
+                const zoneLeft = document.getElementById('zone-left');
+                const zoneRight = document.getElementById('zone-right');
+                const leftStr = Array.from(zoneLeft.children).map(c => c.innerText).join(' ');
+                const rightStr = Array.from(zoneRight.children).map(c => c.innerText).join(' ');
+                
+                if (!leftStr || !rightStr) return; // Empty zones
+                const eqStr = `${leftStr} <span style="color:var(--bridge-purple)">=</span> ${rightStr}`;
+                
+                if (stepHistory.length === 0 || stepHistory[stepHistory.length - 1] !== eqStr) {
+                    stepHistory.push(eqStr);
+                }
+            }, 50); // Small delay to let UI update
+        }
+
+        function showHistoryModal() {
+            SoundEngine.playPop();
+            const list = document.getElementById('history-list');
+            list.innerHTML = '';
+            if (stepHistory.length === 0) {
+                list.innerHTML = `<div style="color:#94a3b8; padding: 20px;">${t('还没有记录哦！','No records yet!','Belum ada rekod!')}</div>`;
+            } else {
+                stepHistory.forEach(step => {
+                    const row = document.createElement('div');
+                    row.className = 'history-row';
+                    row.innerHTML = step;
+                    list.appendChild(row);
+                });
+            }
+            document.getElementById('history-modal').classList.add('active');
+        }
+
+        function closeHistoryModal() {
+            document.getElementById('history-modal').classList.remove('active');
+        }
+
+        /* ================= 游戏数据与核心逻辑 ================= */
+        const levels = [
+            // Stage 1
+            { stage: 1, instruction: { zh: "拖动数字穿过魔法桥！", en: "Drag the number across the Magic Bridge!", bm: "Tarik nombor melepasi Jambatan Ajaib (=)!" }, left: [{type: 'var', val: 'x', sign: '+'}, {type: 'num', sign: '+', val: 2}], right: [{type: 'num', sign: '+', val: 5}], answer: 3 },
+            { stage: 1, instruction: { zh: "减号过桥会变成加号哦！", en: "Minus (-) becomes Plus (+) across the bridge!", bm: "Bawa tolak (-) melepasi jambatan ia menjadi tambah (+)!" }, left: [{type: 'var', val: 'x', sign: '+'}, {type: 'num', sign: '-', val: 4}], right: [{type: 'num', sign: '+', val: 6}], answer: 10 },
+            { stage: 1, instruction: { zh: "让 'x' 一个人留在左边。", en: "Leave 'x' alone on the left side.", bm: "Biarkan 'x' bersendirian di sebelah kiri." }, left: [{type: 'num', sign: '+', val: 3}, {type: 'var', val: 'x', sign: '+'}], right: [{type: 'num', sign: '+', val: 10}], answer: 7 },
+            { stage: 1, instruction: { zh: "解开这个等式！", en: "Solve this equation!", bm: "Selesaikan persamaan ini!" }, left: [{type: 'var', val: 'x', sign: '+'}, {type: 'num', sign: '-', val: 5}], right: [{type: 'num', sign: '+', val: 7}], answer: 12 },
+            { stage: 1, instruction: { zh: "你能把 10 移过去吗？", en: "Can you move the 10 over?", bm: "Bolehkah anda pindahkan 10?" }, left: [{type: 'num', sign: '+', val: 10}, {type: 'var', val: 'x', sign: '+'}], right: [{type: 'num', sign: '+', val: 15}], answer: 5 },
+            { stage: 1, instruction: { zh: "更有挑战性哦！", en: "A bit more challenging!", bm: "Lebih mencabar!" }, left: [{type: 'var', val: 'x', sign: '+'}, {type: 'num', sign: '+', val: 8}], right: [{type: 'num', sign: '+', val: 20}], answer: 12 },
+            { stage: 1, instruction: { zh: "第一阶段终极挑战！", en: "Stage 1 Final Challenge!", bm: "Cabaran terakhir Tahap 1!" }, left: [{type: 'var', val: 'x', sign: '+'}, {type: 'num', sign: '-', val: 12}], right: [{type: 'num', sign: '+', val: 8}], answer: 20 },
+            // Stage 2
+            { stage: 2, instruction: { zh: "第二阶段！乘号(×)过桥变成除号(÷)。", en: "Stage 2! Multiply (×) becomes Divide (÷).", bm: "Tahap 2! Darab (×) menjadi Bahagi (÷)." }, left: [{type: 'var', val: 'x', sign: '+'}, {type: 'num-op', sign: '*', val: 3}], right: [{type: 'num', sign: '+', val: 12}], answer: 4 },
+            { stage: 2, instruction: { zh: "除号(÷)过桥变成乘号(×)！", en: "Divide (÷) becomes Multiply (×)!", bm: "Bahagi (÷) pula menjadi Darab (×)!" }, left: [{type: 'var', val: 'x', sign: '+'}, {type: 'num-op', sign: '/', val: 2}], right: [{type: 'num', sign: '+', val: 5}], answer: 10 },
+            { stage: 2, instruction: { zh: "你能解开这个吗？", en: "Can you solve this?", bm: "Bolehkah anda selesaikan ini?" }, left: [{type: 'var', val: 'x', sign: '+'}, {type: 'num-op', sign: '*', val: 4}], right: [{type: 'num', sign: '+', val: 24}], answer: 6 },
+            { stage: 2, instruction: { zh: "继续加油！", en: "Keep it up!", bm: "Teruskan usaha!" }, left: [{type: 'var', val: 'x', sign: '+'}, {type: 'num-op', sign: '/', val: 3}], right: [{type: 'num', sign: '+', val: 6}], answer: 18 },
+            { stage: 2, instruction: { zh: "乘法表 5！", en: "Times table of 5!", bm: "Sifir 5!" }, left: [{type: 'var', val: 'x', sign: '+'}, {type: 'num-op', sign: '*', val: 5}], right: [{type: 'num', sign: '+', val: 35}], answer: 7 },
+            { stage: 2, instruction: { zh: "解开它！", en: "Solve it!", bm: "Selesaikan ini!" }, left: [{type: 'var', val: 'x', sign: '+'}, {type: 'num-op', sign: '/', val: 4}], right: [{type: 'num', sign: '+', val: 4}], answer: 16 },
+            { stage: 2, instruction: { zh: "第二阶段大魔王！", en: "Stage 2 Boss!", bm: "Cabaran terakhir Tahap 2!" }, left: [{type: 'var', val: 'x', sign: '+'}, {type: 'num-op', sign: '*', val: 6}], right: [{type: 'num', sign: '+', val: 42}], answer: 7 },
+            // Stage 3
+            { stage: 3, instruction: { zh: "第三阶段！先去救带有减号的字母！", en: "Stage 3! Save the variable with the minus (-) first!", bm: "Tahap 3! Bawa lintas jambatan huruf bersedih (-) supaya ia jadi gembira (+)!" }, left: [{type: 'num', sign: '+', val: 10}, {type: 'var', val: 'x', sign: '-'}], right: [{type: 'num', sign: '+', val: 4}], answer: 6 },
+            { stage: 3, instruction: { zh: "记住哦！先把带减号的字母拉过桥！", en: "Remember! Always move the negative variable first.", bm: "Ingat! Sentiasa selamatkan huruf yang bersedih (-) dahulu." }, left: [{type: 'num', sign: '+', val: 20}, {type: 'var', val: 'x', sign: '-'}], right: [{type: 'num', sign: '+', val: 5}], answer: 15 },
+            { stage: 3, instruction: { zh: "这次轮到 'q' 伤心了，快帮帮它！", en: "Letter 'q' is sad this time. Help it!", bm: "Huruf 'q' pula yang bersedih kali ini. Tolong dia!" }, left: [{type: 'num', sign: '+', val: 42}, {type: 'var', val: 'q', sign: '-'}], right: [{type: 'num', sign: '+', val: 28}], answer: 14 },
+            { stage: 3, instruction: { zh: "任何字母都可以哦！拉 'b' 过桥。", en: "Any letter works! Save 'b'.", bm: "Huruf apa pun boleh! Selamatkan 'b'." }, left: [{type: 'num', sign: '+', val: 98}, {type: 'var', val: 'b', sign: '-'}], right: [{type: 'num', sign: '+', val: 26}], answer: 72 },
+            { stage: 3, instruction: { zh: "继续你的魔法！", en: "Continue your magic!", bm: "Teruskan usaha ajaib anda!" }, left: [{type: 'num', sign: '+', val: 15}, {type: 'var', val: 'y', sign: '-'}], right: [{type: 'num', sign: '+', val: 8}], answer: 7 },
+            { stage: 3, instruction: { zh: "数字变大了！别怕。", en: "Bigger numbers! Don't panic.", bm: "Nombor lebih besar! Jangan takut." }, left: [{type: 'num', sign: '+', val: 50}, {type: 'var', val: 'm', sign: '-'}], right: [{type: 'num', sign: '+', val: 25}], answer: 25 },
+            { stage: 3, instruction: { zh: "第三阶段终极挑战！", en: "Stage 3 Final Challenge!", bm: "Cabaran terakhir Tahap 3!" }, left: [{type: 'num', sign: '+', val: 100}, {type: 'var', val: 'p', sign: '-'}], right: [{type: 'num', sign: '+', val: 30}], answer: 70 },
+            // Stage 4
+            { stage: 4, instruction: { zh: "第四阶段！先把 (÷ y) 扔过桥变成乘号！", en: "Stage 4! Move (÷ y) across the bridge first!", bm: "Tahap 4! Pindahkan huruf (÷ y) melintasi jambatan dahulu!" }, left: [{type: 'num', sign: '+', val: 8}, {type: 'var', val: 'y', sign: '/'}], right: [{type: 'num', sign: '+', val: 2}], answer: 4 },
+            { stage: 4, instruction: { zh: "把 (÷ m) 变成 (× m)。", en: "Turn (÷ m) into (× m).", bm: "Jadikan (÷ m) kepada (× m) di sebelah kanan." }, left: [{type: 'num', sign: '+', val: 15}, {type: 'var', val: 'm', sign: '/'}], right: [{type: 'num', sign: '+', val: 3}], answer: 5 },
+            { stage: 4, instruction: { zh: "然后再把数字拉过来！", en: "Then move the number to get the answer!", bm: "Kemudian pindahkan nombor untuk mendapatkan jawapan!" }, left: [{type: 'num', sign: '+', val: 24}, {type: 'var', val: 'k', sign: '/'}], right: [{type: 'num', sign: '+', val: 6}], answer: 4 },
+            { stage: 4, instruction: { zh: "继续！你越来越厉害了！", en: "Keep going! You're getting better!", bm: "Teruskan! Anda semakin mahir!" }, left: [{type: 'num', sign: '+', val: 36}, {type: 'var', val: 'p', sign: '/'}], right: [{type: 'num', sign: '+', val: 4}], answer: 9 },
+            { stage: 4, instruction: { zh: "这是什么乘法表？", en: "What times table is this?", bm: "Sifir apa ini?" }, left: [{type: 'num', sign: '+', val: 50}, {type: 'var', val: 'y', sign: '/'}], right: [{type: 'num', sign: '+', val: 5}], answer: 10 },
+            { stage: 4, instruction: { zh: "太棒了！", en: "Excellent!", bm: "Sangat bagus!" }, left: [{type: 'num', sign: '+', val: 42}, {type: 'var', val: 'q', sign: '/'}], right: [{type: 'num', sign: '+', val: 7}], answer: 6 },
+            { stage: 4, instruction: { zh: "第四阶段大魔王！", en: "Stage 4 Boss!", bm: "Cabaran Terakhir! Bos Tahap 4!" }, left: [{type: 'num', sign: '+', val: 100}, {type: 'var', val: 'x', sign: '/'}], right: [{type: 'num', sign: '+', val: 10}], answer: 10 },
+            // Stage 5 
+            { stage: 5, instruction: { zh: "第五阶段！同类混合运算，一个一个搬过去！", en: "Stage 5! Same type mix. Move them one by one!", bm: "Tahap 5! Campuran Sama Jenis (+ & -). Pindah satu persatu!" }, left: [{type: 'var', val: 'x', sign: '+'}, {type: 'num', sign: '+', val: 5}, {type: 'num', sign: '-', val: 2}], right: [{type: 'num', sign: '+', val: 10}], answer: 7 },
+            { stage: 5, instruction: { zh: "你可以自由选择先搬哪个数字。", en: "You can move either number first.", bm: "Pindahkan mana-mana nombor dahulu." }, left: [{type: 'var', val: 'x', sign: '+'}, {type: 'num', sign: '-', val: 4}, {type: 'num', sign: '+', val: 6}], right: [{type: 'num', sign: '+', val: 12}], answer: 10 },
+            { stage: 5, instruction: { zh: "继续加油！", en: "Keep it up!", bm: "Teruskan usaha!" }, left: [{type: 'var', val: 'x', sign: '+'}, {type: 'num', sign: '+', val: 8}, {type: 'num', sign: '-', val: 3}], right: [{type: 'num', sign: '+', val: 15}], answer: 10 },
+            { stage: 5, instruction: { zh: "现在是乘除混合运算啦！", en: "Now, Multiplication and Division mix!", bm: "Sekarang, Campuran Darab & Bahagi (× & ÷)!" }, left: [{type: 'var', val: 'x', sign: '+'}, {type: 'num-op', sign: '*', val: 3}, {type: 'num-op', sign: '/', val: 2}], right: [{type: 'num', sign: '+', val: 6}], answer: 4 },
+            { stage: 5, instruction: { zh: "和刚才一样，一步一步来。", en: "Same as before, step by step.", bm: "Sama seperti tadi, pindahkan satu persatu." }, left: [{type: 'var', val: 'x', sign: '+'}, {type: 'num-op', sign: '/', val: 4}, {type: 'num-op', sign: '*', val: 2}], right: [{type: 'num', sign: '+', val: 5}], answer: 10 },
+            { stage: 5, instruction: { zh: "你越来越厉害了！", en: "You're doing great!", bm: "Anda semakin mahir!" }, left: [{type: 'var', val: 'x', sign: '+'}, {type: 'num-op', sign: '*', val: 2}, {type: 'num-op', sign: '/', val: 5}], right: [{type: 'num', sign: '+', val: 4}], answer: 10 },
+            { stage: 5, instruction: { zh: "第五阶段大魔王！", en: "Stage 5 Boss!", bm: "Bos Tahap 5!" }, left: [{type: 'var', val: 'x', sign: '+'}, {type: 'num', sign: '-', val: 5}, {type: 'num', sign: '+', val: 7}], right: [{type: 'num', sign: '+', val: 20}], answer: 18 },
+            // Stage 6 
+            { stage: 6, instruction: { zh: "第六阶段！记得先搬加减，后搬乘除哦！", en: "Stage 6! Move Plus/Minus first, then Multiply/Divide!", bm: "Tahap 6! Pindahkan Tambah / Tolak (+ / -) dahulu!" }, left: [{type: 'var', val: 'x', sign: '+'}, {type: 'num-op', sign: '*', val: 2}, {type: 'num', sign: '+', val: 3}], right: [{type: 'num', sign: '+', val: 11}], answer: 4 },
+            { stage: 6, instruction: { zh: "记住！反过来的顺序，加减法优先过桥！", en: "Remember! Reverse order: Plus/Minus crosses first!", bm: "Ingat! Tambah / Tolak dahulu." }, left: [{type: 'var', val: 'x', sign: '+'}, {type: 'num-op', sign: '/', val: 3}, {type: 'num', sign: '-', val: 2}], right: [{type: 'num', sign: '+', val: 4}], answer: 18 },
+            { stage: 6, instruction: { zh: "你能解开这道题吗？", en: "Can you solve this?", bm: "Bolehkah anda selesaikan ini?" }, left: [{type: 'var', val: 'x', sign: '+'}, {type: 'num-op', sign: '*', val: 4}, {type: 'num', sign: '-', val: 5}], right: [{type: 'num', sign: '+', val: 15}], answer: 5 },
+            { stage: 6, instruction: { zh: "继续保持正确的顺序！", en: "Keep the correct order!", bm: "Teruskan langkah yang betul!" }, left: [{type: 'var', val: 'x', sign: '+'}, {type: 'num-op', sign: '/', val: 2}, {type: 'num', sign: '+', val: 6}], right: [{type: 'num', sign: '+', val: 10}], answer: 8 },
+            { stage: 6, instruction: { zh: "越来越有挑战性了哦！", en: "Getting more challenging!", bm: "Semakin mencabar!" }, left: [{type: 'var', val: 'x', sign: '+'}, {type: 'num-op', sign: '*', val: 5}, {type: 'num', sign: '+', val: 10}], right: [{type: 'num', sign: '+', val: 35}], answer: 5 },
+            { stage: 6, instruction: { zh: "太棒了！", en: "Fantastic!", bm: "Sangat bagus!" }, left: [{type: 'var', val: 'x', sign: '+'}, {type: 'num-op', sign: '/', val: 4}, {type: 'num', sign: '-', val: 3}], right: [{type: 'num', sign: '+', val: 2}], answer: 20 },
+            { stage: 6, instruction: { zh: "混合运算终极大魔王！", en: "Ultimate Mixed Boss!", bm: "Bos Tahap 6! Anda pakar Algebra!" }, left: [{type: 'var', val: 'x', sign: '+'}, {type: 'num-op', sign: '*', val: 3}, {type: 'num', sign: '-', val: 7}], right: [{type: 'num', sign: '+', val: 14}], answer: 7 },
+            // Stage 7 
+            { stage: 7, instruction: { zh: "第七阶段！先搬走括号外面的数字，打破保护罩！", en: "Stage 7! Move numbers OUTSIDE the brackets () first to break the shield!", bm: "Tahap 7! Kurungan (). Pindahkan nombor di LUAR kurungan dahulu!" }, left: [{type: 'bracket', val: '('}, {type: 'var', val: 'x', sign: '+'}, {type: 'num', sign: '+', val: 3}, {type: 'bracket', val: ')'}, {type: 'num-op', sign: '*', val: 2}], right: [{type: 'num', sign: '+', val: 14}], answer: 4 },
+            { stage: 7, instruction: { zh: "记住，保护罩里的数字现在还不能碰！", en: "Remember, numbers inside brackets cannot be touched yet.", bm: "Ingat, nombor di dalam kurungan tidak boleh disentuh lagi." }, left: [{type: 'bracket', val: '('}, {type: 'var', val: 'y', sign: '+'}, {type: 'num', sign: '-', val: 5}, {type: 'bracket', val: ')'}, {type: 'num-op', sign: '/', val: 3}], right: [{type: 'num', sign: '+', val: 2}], answer: 11 },
+            { stage: 7, instruction: { zh: "搬走外面的数字来打破保护罩！", en: "Break the shield by moving the outside number.", bm: "Pecahkan perisai dengan memindahkan nombor di luar." }, left: [{type: 'bracket', val: '('}, {type: 'var', val: 'm', sign: '+'}, {type: 'num', sign: '+', val: 4}, {type: 'bracket', val: ')'}, {type: 'num-op', sign: '/', val: 2}], right: [{type: 'num', sign: '+', val: 5}], answer: 6 },
+            { stage: 7, instruction: { zh: "继续加油！", en: "Keep pushing!", bm: "Teruskan usaha!" }, left: [{type: 'bracket', val: '('}, {type: 'var', val: 'k', sign: '+'}, {type: 'num', sign: '-', val: 2}, {type: 'bracket', val: ')'}, {type: 'num-op', sign: '*', val: 4}], right: [{type: 'num', sign: '+', val: 24}], answer: 8 },
+            { stage: 7, instruction: { zh: "数字变大了哦。", en: "The numbers are getting bigger.", bm: "Semakin besar nombornya." }, left: [{type: 'bracket', val: '('}, {type: 'var', val: 'p', sign: '+'}, {type: 'num', sign: '+', val: 10}, {type: 'bracket', val: ')'}, {type: 'num-op', sign: '*', val: 2}], right: [{type: 'num', sign: '+', val: 40}], answer: 10 },
+            { stage: 7, instruction: { zh: "距离终点很近啦！", en: "Very close to the finish line!", bm: "Sangat hampir dengan penamat!" }, left: [{type: 'bracket', val: '('}, {type: 'var', val: 'q', sign: '+'}, {type: 'num', sign: '-', val: 7}, {type: 'bracket', val: ')'}, {type: 'num-op', sign: '/', val: 4}], right: [{type: 'num', sign: '+', val: 2}], answer: 15 },
+            { stage: 7, instruction: { zh: "终极大魔王！展现你的实力吧！", en: "Final Boss! Show your true power!", bm: "Bos Terakhir Tahap 7! Tunjukkan kehebatan anda!" }, left: [{type: 'bracket', val: '('}, {type: 'var', val: 'x', sign: '+'}, {type: 'num', sign: '+', val: 5}, {type: 'bracket', val: ')'}, {type: 'num-op', sign: '*', val: 3}], right: [{type: 'num', sign: '+', val: 30}], answer: 5 }
+        ];
+
+        let currentLevelIndex = 0;
+        let completedLevels = JSON.parse(localStorage.getItem('mathBridgeCompleted')) || [];
+        
+        let isStage3Step2Unlocked = false; let isStage4Step2Unlocked = false; let isStage5Step2Unlocked = false; let isStage6Step2Unlocked = false; let isStage7Step2Unlocked = false;
+
+        let isAutoRun = false; let autoRunCurrent = 0; let autoRunTotal = 0;
+        
+        /* 🔥 极速挑战变量 */
+        let isTimeAttack = false; let timeLeft = 60; let timeScore = 0; let timeInterval = null; let timeHighScore = parseInt(localStorage.getItem('mmbTimeScore')) || 0;
+        const TIME_ATTACK_MAX = 20;
+
+        /* ================= 🛑 通用弹窗逻辑 ================= */
+        let confirmAction = null;
+        function showConfirmModal(title, text, action) {
+            SoundEngine.playPop();
+            document.getElementById('confirm-title').innerHTML = title;
+            document.getElementById('confirm-text').innerHTML = text;
+            confirmAction = action;
+            document.getElementById('confirm-modal').classList.add('active');
+        }
+        function closeConfirmModal() {
+            SoundEngine.playClick();
+            document.getElementById('confirm-modal').classList.remove('active');
+            confirmAction = null;
+        }
+        function executeConfirm() {
+            SoundEngine.playClick();
+            if (confirmAction) confirmAction();
+            closeConfirmModal();
+        }
+
+        function switchScreen(screenId) {
+            document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+            document.getElementById(screenId).classList.add('active');
+        }
+
+        function initLevelSelect() {
+            showLevelSelect();
+        }
+
+        function showLevelSelect() {
+            switchScreen('screen-levels');
+            document.body.style.setProperty('--bg-color', '#f3f4f6');
+            const grids = [1, 2, 3, 4, 5, 6, 7].map(n => document.getElementById(`grid-stage-${n}`));
+            grids.forEach(g => { if(g) g.innerHTML = ''; });
+            levels.forEach((lvl, index) => {
+                const btn = document.createElement('button');
+                btn.innerText = index + 1;
+                if (index >= 49) {
+                    btn.innerText = '⭐'; btn.style.borderColor = 'var(--num-orange)'; btn.style.color = 'var(--num-orange)';
+                    let targetGrid = document.getElementById(`grid-stage-${lvl.stage}`);
+                    if(!targetGrid) targetGrid = document.getElementById('grid-stage-7');
+                    if(targetGrid) targetGrid.appendChild(btn);
+                } else {
+                    btn.className = completedLevels.includes(index) ? 'level-btn completed' : 'level-btn';
+                    if (grids[lvl.stage - 1]) grids[lvl.stage - 1].appendChild(btn);
+                }
+                btn.onclick = () => startLevel(index);
+            });
+            document.getElementById('score-text').innerText = completedLevels.length * 10;
+        }
+
+        function startLevel(index) {
+            isAutoRun = false; isTimeAttack = false;
+            document.getElementById('normal-progress-container').style.display = 'block';
+            document.getElementById('time-attack-progress-container').style.display = 'none';
+            document.getElementById('btn-hint-main').style.display = 'flex';
+            
+            currentLevelIndex = index;
+            switchScreen('screen-game');
+            loadLevel(currentLevelIndex);
+        }
+
+        /* ================= ⏱️ 极速挑战模式 ================= */
+        function initTimeAttack() {
+            SoundEngine.playPop();
+            isTimeAttack = true; isAutoRun = false;
+            timeLeft = 60; timeScore = 0;
+            
+            document.getElementById('normal-progress-container').style.display = 'none';
+            document.getElementById('time-attack-progress-container').style.display = 'block';
+            document.getElementById('btn-hint-main').style.display = 'none'; // 挑战模式禁用提示
+            document.getElementById('score-text').innerText = `0 / ${TIME_ATTACK_MAX}`;
+            
+            clearInterval(timeInterval);
+            timeInterval = setInterval(updateTimeAttack, 1000);
+            
+            switchScreen('screen-game');
+            loadNextTimeAttackLevel();
+        }
+
+        function updateTimeAttack() {
+            if (!isTimeAttack) return;
+            timeLeft--;
+            const progress = document.getElementById('time-attack-progress');
+            const timeTxt = document.getElementById('time-text');
+            let percentage = (timeLeft / 60) * 100;
+            if (percentage < 0) percentage = 0; else if (percentage > 100) percentage = 100;
+            progress.style.width = percentage + '%';
+            timeTxt.innerText = timeLeft + 's';
+            
+            if (timeLeft <= 0) {
+                clearInterval(timeInterval);
+                endTimeAttack("timeout");
+            }
+        }
+
+        function loadNextTimeAttackLevel() {
+            // 🌟 根据极速模式的进度（满分 20 题），平滑过渡所有 7 个阶段！
+            let allowedStages = [1, 2];
+            
+            if (timeScore <= 2) { allowedStages = [1, 2]; } // 第 1-3 题: 基础加减乘除
+            else if (timeScore <= 5) { allowedStages = [3, 4]; } // 第 4-6 题: 转移未知数
+            else if (timeScore <= 9) { allowedStages = [1, 2, 3, 4]; } // 第 7-10 题: 前四关综合挑战
+            else if (timeScore <= 13) { allowedStages = [5, 6]; } // 第 11-14 题: 同类与异类混合
+            else if (timeScore <= 16) { allowedStages = [6, 7]; } // 第 15-17 题: 括号与异类混合
+            else { allowedStages = [5, 6, 7]; } // 第 18-20 题: 终极进阶混合阶段
+
+            const newLvl = generateRandomLevel(allowedStages);
+            levels[999] = newLvl; // 存放在一个特定的高索引
+            currentLevelIndex = 999;
+            loadLevel(currentLevelIndex);
+        }
+
+        function endTimeAttack(reason = "timeout") {
+            isTimeAttack = false;
+            clearInterval(timeInterval);
+            document.getElementById('success-overlay').classList.remove('active');
+            document.getElementById('mcq-section').classList.remove('visible');
+            
+            const titleEl = document.querySelector('#screen-time-over h1');
+            const iconEl = document.querySelector('#screen-time-over .mascot');
+            const statsEl = document.getElementById('time-over-stats');
+            
+            if (reason === "victory") {
+                SoundEngine.playWin();
+                shootConfetti();
+                titleEl.innerHTML = t("大获全胜！", "Challenge Cleared!", "Berjaya!");
+                titleEl.style.color = "var(--primary-green)";
+                iconEl.innerHTML = "🏆";
+            } else if (reason === "quit") {
+                SoundEngine.playPop();
+                titleEl.innerHTML = t("挑战终止", "Challenge Stopped", "Dihentikan");
+                titleEl.style.color = "#f59e0b";
+                iconEl.innerHTML = "🛑";
+            } else {
+                SoundEngine.playError();
+                titleEl.innerHTML = "Time's Up!";
+                titleEl.style.color = "#ef4444";
+                iconEl.innerHTML = "⏱️";
+            }
+
+            if (timeScore > timeHighScore) {
+                timeHighScore = timeScore;
+                localStorage.setItem('mmbTimeScore', timeHighScore);
+                if (reason !== "victory") shootConfetti(); // 破纪录也撒花！
+            }
+            
+            statsEl.innerHTML = `
+                <div style="margin: 10px 0;">
+                    <span class="txt-zh">答对题目：</span><span class="txt-en">Correct：</span><span class="txt-bm">Betul：</span> 
+                    <span style="font-size:1.6rem; font-weight:bold; color:var(--bridge-purple);">${timeScore}</span> / ${TIME_ATTACK_MAX}
+                </div>
+                <div>
+                    <span class="txt-zh">剩余时间：</span><span class="txt-en">Time Left：</span><span class="txt-bm">Masa Tinggal：</span> 
+                    <span style="font-size:1.6rem; font-weight:bold; color:var(--num-orange);">${Math.max(0, timeLeft)}s</span>
+                </div>
+            `;
+            
+            document.getElementById('time-attack-high-score').innerText = timeHighScore;
+            
+            document.body.style.setProperty('--bg-color', '#fff5f5');
+            switchScreen('screen-time-over');
+        }
+
+        function showTimeFloat(amount, x, y) {
+            const el = document.createElement('div');
+            el.className = 'time-float' + (amount < 0 ? ' negative' : '');
+            el.innerText = (amount > 0 ? '+' : '') + amount + 's';
+            // 🌟 防呆设计：如果某些设备触发事件没有 clientX，默认漂浮在正中间，防崩溃
+            let cx = x !== undefined ? x : window.innerWidth / 2;
+            let cy = y !== undefined ? y : window.innerHeight / 2;
+            el.style.left = cx + 'px'; el.style.top = cy + 'px';
+            document.body.appendChild(el);
+            setTimeout(() => el.remove(), 1000);
+        }
+
+        /* ================= 核心流程 ================= */
+        function restartCurrentLevel() { loadLevel(currentLevelIndex); }
+
+        function resetProgress() {
+            showConfirmModal(
+                t("⚠️ 确定要清除吗？", "⚠️ Are you sure?", "⚠️ Padam semua?"),
+                t("确定要清除所有的绿勾记录和星星吗？", "Are you sure you want to reset all progress?", "Adakah anda pasti mahu memadam semua rekod?"),
+                () => {
+                    SoundEngine.playDrop();
+                    completedLevels = []; localStorage.setItem('mathBridgeCompleted', JSON.stringify(completedLevels));
+                    levels.splice(49);
+                    showLevelSelect(); document.getElementById('score-text').innerText = '0';
+                }
+            );
+        }
+
+        function handleHomeClick() {
+            if (isAutoRun) {
+                showConfirmModal(
+                    t("🚪 退出练习", "🚪 Quit Practice", "🚪 Keluar Latihan"),
+                    t("你正在进行连续练习，确定要中途退出吗？", "You are in practice mode! Quit?", "Anda dalam mod latihan! Keluar?"),
+                    () => { isAutoRun = false; openCreator(); }
+                );
+            } else if (isTimeAttack) {
+                showConfirmModal(
+                    t("🛑 退出挑战", "🛑 Quit Challenge", "🛑 Berhenti Cabaran"),
+                    t("挑战还在进行中！确定要退出并结算吗？", "Challenge in progress! End now?", "Cabaran sedang berjalan! Tamat sekarang?"),
+                    () => { endTimeAttack("quit"); }
+                );
+            } else if (currentLevelIndex >= 49 && currentLevelIndex !== 999) {
+                openCreator();
+            } else {
+                showLevelSelect();
+            }
+        }
+
+        function updateInstructionText(instObj) {
+            const bubble = document.getElementById('instruction-text');
+            if (isTimeAttack) {
+                bubble.innerHTML = `🔥 <span style="color:#ef4444">${t('极速挑战！快算！','Time Attack! Hurry!','Cabaran Pantas! Cepat!')}</span>`;
+            } else if (isAutoRun) {
+                bubble.innerHTML = `${t('练习模式','Practice Mode','Mod Latihan')} (${autoRunCurrent}/${autoRunTotal})<br><br>${t(instObj.zh, instObj.en, instObj.bm)}`;
+            } else {
+                const prefix = currentLevelIndex >= 49 ? '⭐ Custom' : `${t('关卡','Level','Tahap')} ${currentLevelIndex + 1}`;
+                bubble.innerHTML = `${prefix}<br><br>${t(instObj.zh, instObj.en, instObj.bm)}`;
+            }
+        }
+
+        function loadLevel(index) {
+            stepHistory = []; // 清空历史
+            const level = levels[index];
+            updateInstructionText(level.instruction);
+
+            if (!isTimeAttack) {
+                if (isAutoRun) {
+                    document.getElementById('progress').style.width = `${((autoRunCurrent - 1) / autoRunTotal) * 100}%`;
+                    document.getElementById('progress').style.background = `var(--bridge-purple)`;
+                } else if (index >= 49) {
+                    document.getElementById('progress').style.width = `100%`;
+                    document.getElementById('progress').style.background = `var(--num-orange)`;
+                } else {
+                    document.getElementById('progress').style.width = `${((index) / 49) * 100}%`;
+                    document.getElementById('progress').style.background = `var(--primary-green)`;
+                }
+            }
+
+            document.getElementById('mcq-section').classList.remove('visible');
+            isStage3Step2Unlocked = false; isStage4Step2Unlocked = false; isStage5Step2Unlocked = false; isStage6Step2Unlocked = false; isStage7Step2Unlocked = false;
+            document.getElementById('hint-badge').style.display = 'none';
+
+            const bgColors = ['#f3f4f6', '#e0f2fe', '#f3e8ff', '#ffedd5', '#fce7f3', '#e0e7ff', '#ecfdf5'];
+            if (isTimeAttack) { document.body.style.setProperty('--bg-color', '#fff5f5'); }
+            else if (index >= 49) { document.body.style.setProperty('--bg-color', isAutoRun ? '#faf5ff' : '#fffbeb'); } 
+            else { document.body.style.setProperty('--bg-color', bgColors[level.stage - 1]); }
+
+            const zoneLeft = document.getElementById('zone-left');
+            const zoneRight = document.getElementById('zone-right');
+            zoneLeft.innerHTML = ''; zoneRight.innerHTML = '';
+            level.left.forEach(item => zoneLeft.appendChild(createBlock(item)));
+            level.right.forEach(item => zoneRight.appendChild(createBlock(item)));
+            
+            cleanUpSigns(zoneLeft); cleanUpSigns(zoneRight);
+            checkGameState(); updateLocks(); 
+            recordStep(); // 记录初始状态
+        }
+
+        function createBlock(data) {
+            const div = document.createElement('div');
+            if (data.type === 'bracket') { div.className = 'block bracket locked'; div.dataset.val = data.val; div.innerText = data.val; return div; }
+            div.className = `block ${data.type.startsWith('num') ? 'num' : data.type} ${data.type === 'num-op' || data.sign === '*' || data.sign === '/' ? 'num-op' : ''}`;
+            div.dataset.val = data.val; div.dataset.sign = data.sign || '+';
+            div.innerText = `${getDisplaySign(div.dataset.sign)} ${data.val}`; return div;
+        }
+
+        function getDisplaySign(sign) { return sign === '*' ? '×' : sign === '/' ? '÷' : sign; }
+
+        function cleanUpSigns(zone) {
+            const blocks = Array.from(zone.children); let signOmitted = false;
+            blocks.forEach((b, index) => {
+                const isPositive = b.dataset.sign === '+'; const val = b.dataset.val;
+                const isFirstVisible = index === 0 || (index === 1 && blocks[0].dataset.val === '(');
+                if (isFirstVisible && isPositive && !b.classList.contains('bracket')) {
+                    if (b.innerText !== val) { b.innerText = val; if (b.classList.contains('var')) signOmitted = true; }
+                } else if (!b.classList.contains('bracket')) { b.innerText = `${getDisplaySign(b.dataset.sign)} ${val}`; }
+            });
+            return signOmitted;
+        }
+
+        function updateLocks() {
+            const isMCQVisible = document.getElementById('mcq-section').classList.contains('visible');
+            const allBlocks = Array.from(document.querySelectorAll('.block'));
+
+            if (isMCQVisible) { allBlocks.forEach(b => b.classList.add('locked')); return; }
+
+            // 1. 重置所有锁定状态（括号除外，括号永远锁定）
+            allBlocks.forEach(b => {
+                if (b.classList.contains('bracket')) b.classList.add('locked');
+                else b.classList.remove('locked');
+            });
+
+            const zoneLeft = document.getElementById('zone-left');
+            const zoneRight = document.getElementById('zone-right');
+
+            // 2. 检查括号并锁定括号内的数字
+            const brackets = allBlocks.filter(b => b.classList.contains('bracket'));
+            let bracketZone = null, bStart = -1, bEnd = -1;
+            if (brackets.length === 2) {
+                bracketZone = brackets[0].parentElement;
+                const children = Array.from(bracketZone.children);
+                bStart = children.indexOf(brackets[0]);
+                bEnd = children.indexOf(brackets[1]);
+                children.forEach((b, idx) => {
+                    if (idx > bStart && idx < bEnd) b.classList.add('locked');
+                });
+            }
+
+            // 3. 检查生病的未知数 (-x 或 ÷x)
+            const allVars = Array.from(document.querySelectorAll('.var'));
+            const sickVars = allVars.filter(b => b.dataset.sign === '-' || b.dataset.sign === '/');
+
+            if (sickVars.length > 0) {
+                // 如果有生病的字母，锁定除了生病字母以外的所有东西！
+                allBlocks.forEach(b => {
+                    if (!b.classList.contains('var') || (b.dataset.sign !== '-' && b.dataset.sign !== '/')) {
+                        b.classList.add('locked');
+                    }
+                });
+            } else {
+                // 字母安全，锁定字母
+                allVars.forEach(b => b.classList.add('locked'));
+
+                // 🌟 锁定只有单个数字的区域（即等式另一边孤独的“目标答案”）
+                [zoneLeft, zoneRight].forEach(zone => {
+                    const children = Array.from(zone.children);
+                    if (children.length === 1 && children[0].classList.contains('num')) {
+                        children[0].classList.add('locked');
+                    }
+                });
+
+                // 4. 检查运算顺序 (先加减，后乘除)
+                allBlocks.forEach(b => {
+                    if (b.classList.contains('locked')) return; // 已经锁定的跳过
+
+                    const zone = b.parentElement;
+                    if (zone && zone.classList.contains('zone')) {
+                        const siblings = Array.from(zone.children);
+
+                        let isInsideBracket = false;
+                        if (zone === bracketZone) {
+                            const idx = siblings.indexOf(b);
+                            if (idx > bStart && idx < bEnd) isInsideBracket = true;
+                        }
+
+                        // 只有括号外面的乘除法受顺序限制
+                        if (!isInsideBracket && b.classList.contains('num-op')) {
+                            const hasAddSubOutside = siblings.some((s, sIdx) => {
+                                if (s.classList.contains('num') && !s.classList.contains('num-op') && !s.classList.contains('var') && !s.classList.contains('bracket')) {
+                                    if (zone === bracketZone) return (sIdx < bStart || sIdx > bEnd);
+                                    return true;
+                                }
+                                return false;
+                            });
+
+                            if (hasAddSubOutside) b.classList.add('locked');
+                        }
+                    }
+                });
+            }
+        }
+
+        let dragEl = null, dragInfo = {}, shiftX = 0, shiftY = 0, sourceZone = null;
+
+        document.addEventListener('pointerdown', function(e) {
+            SoundEngine.init();
+            const block = e.target.closest('.block');
+            if (block) {
+                if (block.classList.contains('locked')) {
+                    SoundEngine.playError();
+                    const bubble = document.getElementById('instruction-text');
+                    const mcqVisible = document.getElementById('mcq-section').classList.contains('visible');
+                    
+                    if (mcqVisible) {
+                        bubble.innerHTML = `<span style='color:red;'>${t('请在下方选择答案哦！','Choose answer below!','Pilih jawapan di bawah!')} 👇</span>`;
+                    } else {
+                        const zc = Array.from(block.parentElement.children);
+                        const sIdx = zc.findIndex(b => b.dataset.val === '('), eIdx = zc.findIndex(b => b.dataset.val === ')'), myIdx = zc.indexOf(block);
+                        if (sIdx !== -1 && eIdx !== -1 && myIdx > sIdx && myIdx < eIdx) {
+                            bubble.innerHTML = `<span style='color:red;'>${t('请先搬走括号外面的数字哦！','Move numbers OUTSIDE brackets first!','Pindahkan nombor di LUAR kurungan () dahulu!')}</span>`;
+                        } else {
+                            const sickVar = document.querySelector('.var[data-sign="-"], .var[data-sign="/"]');
+                            if (sickVar) {
+                                const op = sickVar.dataset.sign === '-' ? '-' : '÷';
+                                bubble.innerHTML = `<span style='color:red;'>${t('请先移动带有 ('+op+') 的字母！','Move the variable ('+op+') first!','Selamatkan huruf ('+op+') dahulu!')}</span>`;
+                            } else if (block.classList.contains('var')) {
+                                bubble.innerHTML = `<span style='color:red;'>${t('字母安全了，请移动旁边的数字。','Var is safe! Move numbers now.','Huruf sudah selamat! Pindah nombor.')}</span>`;
+                            } else if (Array.from(block.parentElement.children).length === 1) {
+                                bubble.innerHTML = `<span style='color:red;'>${t('这是目标数字，先别动它！去移动另一边。','Target locked! Move the other side.','Ini sasaran! Pindah nombor sebelah sana.')}</span>`;
+                            } else if (block.classList.contains('num-op')) {
+                                bubble.innerHTML = `<span style='color:red;'>${t('反向顺序！请先移动加减法 (+/-) 哦！','Reverse! Move Plus/Minus (+/-) first!','Pindah Tambah/Tolak (+/-) dahulu!')}</span>`;
+                            } else {
+                                bubble.innerHTML = `<span style='color:red;'>${t('先留在那，移动另一边的。','Leave it there, move from the other side.','Biarkan di situ, pindah sebelah sana.')}</span>`;
+                            }
+                        }
+                    }
+                    bubble.style.animation = 'none'; bubble.offsetHeight; bubble.style.animation = 'shake 0.5s';
+                    return; 
+                }
+                SoundEngine.playPick();
+                dragEl = block; sourceZone = dragEl.parentElement;
+                dragInfo.prevSib = dragEl.previousElementSibling; dragInfo.nextSib = dragEl.nextElementSibling;
+                if (dragEl.hasPointerCapture(e.pointerId)) dragEl.releasePointerCapture(e.pointerId);
+                let rect = dragEl.getBoundingClientRect(); shiftX = e.clientX - rect.left; shiftY = e.clientY - rect.top;
+                dragEl.style.width = rect.width + 'px'; dragEl.style.height = rect.height + 'px';
+                dragEl.style.position = 'absolute'; dragEl.style.zIndex = 1000;
+                document.body.append(dragEl); dragEl.classList.add('dragging'); moveAt(e.pageX, e.pageY);
+            }
+        });
+
+        function moveAt(pageX, pageY) { if(dragEl) { dragEl.style.left = pageX - shiftX + 'px'; dragEl.style.top = pageY - shiftY + 'px'; } }
+
+        document.addEventListener('pointermove', function(e) {
+            if (dragEl) { moveAt(e.pageX, e.pageY);
+                let elemBelow = document.elementFromPoint(e.clientX, e.clientY);
+                document.querySelectorAll('.zone').forEach(z => z.classList.remove('drag-over'));
+                if (elemBelow) { let drop = elemBelow.closest('.zone'); if(drop) drop.classList.add('drag-over'); }
+            }
+        });
+
+        document.addEventListener('pointerup', function(e) {
+            if (dragEl) {
+                let elemBelow = document.elementFromPoint(e.clientX, e.clientY);
+                let targetZone = elemBelow ? elemBelow.closest('.zone') : null;
+                dragEl.style.position = ''; dragEl.style.left = ''; dragEl.style.top = '';
+                dragEl.style.zIndex = ''; dragEl.style.width = ''; dragEl.style.height = '';
+                dragEl.classList.remove('dragging');
+                document.querySelectorAll('.zone').forEach(z => z.classList.remove('drag-over'));
+
+                if (targetZone && targetZone !== sourceZone) {
+                    
+                    // --- 🌟 智能拦截器：防止中间步骤出现负数或小数 ---
+                    let isTargetAllNums = Array.from(targetZone.children).every(b => b.classList.contains('num') && !b.classList.contains('var'));
+                    let isDraggedNum = dragEl.classList.contains('num') && !dragEl.classList.contains('var');
+                    
+                    // 当等式的目标区全都是数字，且拖拽过来的也是数字时，进行拦截判定
+                    if (isTargetAllNums && isDraggedNum) {
+                        let tempZone = targetZone.cloneNode(true);
+                        let tempDrag = dragEl.cloneNode(true);
+                        tempZone.appendChild(tempDrag);
+                        
+                        let specialCross = null;
+                        if (!dragInfo.prevSib && dragInfo.nextSib && (dragInfo.nextSib.dataset.sign === '*' || dragInfo.nextSib.dataset.sign === '/')) {
+                            specialCross = dragInfo.nextSib.dataset.sign; 
+                        }
+                        
+                        let currentSign = specialCross || tempDrag.dataset.sign; let newSign = currentSign;
+                        if (currentSign === '+') newSign = '-'; else if (currentSign === '-') newSign = '+';
+                        else if (currentSign === '*') newSign = '/'; else if (currentSign === '/') newSign = '*';
+                        tempDrag.dataset.sign = newSign;
+                        
+                        let simulatedResult = evaluateZone(Array.from(tempZone.children));
+                        
+                        // 1. 全局拦截所有模式的中间负数
+                        if (simulatedResult < 0) {
+                            SoundEngine.playError();
+                            const bubble = document.getElementById('instruction-text');
+                            bubble.innerHTML = `<span style='color:red;'>${t('不够减哦(会变负数)！请先搬走另一个数字。','Cannot subtract (negative)! Move the other number first.','Tak boleh tolak (negatif)! Pindah nombor lain dahulu.')}</span>`;
+                            bubble.style.animation = 'none'; bubble.offsetHeight; bubble.style.animation = 'shake 0.5s';
+                            if (dragInfo.nextSib) sourceZone.insertBefore(dragEl, dragInfo.nextSib); else sourceZone.appendChild(dragEl);
+                            dragEl = null; cleanUpSigns(sourceZone); return;
+                        } 
+                        // 2. 仅在非极速模式下，拦截中间小数
+                        else if (!isTimeAttack && Math.abs(simulatedResult - Math.round(simulatedResult)) > 0.001) {
+                            SoundEngine.playError();
+                            const bubble = document.getElementById('instruction-text');
+                            bubble.innerHTML = `<span style='color:red;'>${t('除不尽哦(会变小数)！请先搬走另一个数字。','Cannot divide evenly! Move the other number first.','Tidak boleh dibahagi tepat! Pindah nombor lain dahulu.')}</span>`;
+                            bubble.style.animation = 'none'; bubble.offsetHeight; bubble.style.animation = 'shake 0.5s';
+                            if (dragInfo.nextSib) sourceZone.insertBefore(dragEl, dragInfo.nextSib); else sourceZone.appendChild(dragEl);
+                            dragEl = null; cleanUpSigns(sourceZone); return;
+                        }
+                    }
+                    // --- 拦截器结束 ---
+
+                    SoundEngine.playDrop();
+                    let specialCross = null, siblingToFix = null;
+                    if (!dragInfo.prevSib && dragInfo.nextSib && (dragInfo.nextSib.dataset.sign === '*' || dragInfo.nextSib.dataset.sign === '/')) {
+                        specialCross = dragInfo.nextSib.dataset.sign; siblingToFix = dragInfo.nextSib;
+                    }
+                    targetZone.appendChild(dragEl);
+                    if (siblingToFix) { siblingToFix.dataset.sign = '+'; siblingToFix.classList.remove('num-op'); }
+                    flipSign(dragEl, specialCross);
+
+                    const lvl = levels[currentLevelIndex];
+                    if (lvl && lvl.stage >= 3 && dragEl.classList.contains('var')) { isStage3Step2Unlocked = true; isStage4Step2Unlocked = true; document.getElementById('hint-badge').style.display = 'flex'; }
+                    if (lvl && lvl.stage >= 5 && dragEl.classList.contains('num')) { isStage5Step2Unlocked = true; document.getElementById('hint-badge').style.display = 'flex'; }
+                    if (lvl && lvl.stage >= 6 && dragEl.classList.contains('num') && !dragEl.classList.contains('num-op')) { isStage6Step2Unlocked = true; document.getElementById('hint-badge').style.display = 'flex'; }
+
+                } else {
+                    if (dragInfo.nextSib) sourceZone.insertBefore(dragEl, dragInfo.nextSib); else sourceZone.appendChild(dragEl);
+                }
+                
+                let oldSource = sourceZone; dragEl = null;
+                if(targetZone) cleanUpSigns(targetZone); let omitted = cleanUpSigns(oldSource);
+                
+                recordStep(); // 移动后记录步骤
+                checkGameState(); updateLocks(); 
+
+                if (omitted && levels[currentLevelIndex] && levels[currentLevelIndex].stage < 3 && targetZone && targetZone !== oldSource) {
+                    const bubble = document.getElementById('instruction-text');
+                    bubble.innerHTML = `✨ ${t('前面没有数字时，加号(+)会自动隐藏啦！','Plus(+) hides when it is the first number!','Tambah(+) sembunyi jika berada di depan!')}`;
+                    bubble.style.animation = 'none'; bubble.offsetHeight; bubble.style.animation = 'bounceIn 0.5s ease';
+                }
+            }
+        });
+
+        function flipSign(block, specialCross) {
+            let currentSign = specialCross || block.dataset.sign; let newSign = currentSign;
+            if (currentSign === '+') newSign = '-'; else if (currentSign === '-') newSign = '+';
+            else if (currentSign === '*') newSign = '/'; else if (currentSign === '/') newSign = '*';
+            block.dataset.sign = newSign;
+            if (newSign === '*' || newSign === '/') block.classList.add('num-op'); else block.classList.remove('num-op');
+            block.innerText = `${getDisplaySign(newSign)} ${block.dataset.val}`;
+            block.style.animation = 'none'; block.offsetHeight; block.style.animation = 'magic-flash 0.8s ease forwards';
+        }
+
+        function generateOptions(correctAnswer) {
+            let options = new Set(); options.add(correctAnswer);
+            while(options.size < 4) {
+                let diff = Math.floor(Math.random() * 5) + 1; 
+                let wrongAns = Math.random() > 0.5 ? correctAnswer + diff : correctAnswer - diff;
+                if (wrongAns <= 0) wrongAns = correctAnswer + diff + 2; 
+                if (wrongAns !== correctAnswer) options.add(parseFloat(wrongAns.toFixed(2))); // 🌟 确保选项也是整洁的数字
+            }
+            return Array.from(options).sort(() => Math.random() - 0.5);
+        }
+
+        function evaluateZone(blocks) {
+            if (blocks.length === 0) return 0;
+            const calcBlocks = blocks.filter(b => !b.classList.contains('bracket')); if (calcBlocks.length === 0) return 0;
+            let result = parseFloat(calcBlocks[0].dataset.val); if (calcBlocks[0].dataset.sign === '-') result = -result; 
+            for (let i = 1; i < calcBlocks.length; i++) {
+                let val = parseFloat(calcBlocks[i].dataset.val); let sign = calcBlocks[i].dataset.sign;
+                if (sign === '+') result += val; else if (sign === '-') result -= val; else if (sign === '*') result *= val; else if (sign === '/') result /= val;
+            } 
+            // 🌟 自动修正浮点数精度误差，最多保留两位小数
+            return parseFloat(result.toFixed(2));
+        }
+
+        function renderMCQ(correctAnswer) {
+            const container = document.getElementById('mcq-container'); container.innerHTML = ''; 
+            generateOptions(correctAnswer).forEach(opt => {
+                const btn = document.createElement('button'); btn.className = 'mcq-btn'; btn.innerText = opt;
+                btn.onclick = (e) => checkMCQ(btn, opt, correctAnswer, e); container.appendChild(btn);
+            });
+        }
+
+        function checkGameState() {
+            const zoneLeft = document.getElementById('zone-left'); const zoneRight = document.getElementById('zone-right');
+            const mcqSection = document.getElementById('mcq-section');
+            const leftBlocks = Array.from(zoneLeft.children); const rightBlocks = Array.from(zoneRight.children);
+
+            const isLeftValidVar = leftBlocks.length === 1 && leftBlocks[0].classList.contains('var') && leftBlocks[0].dataset.sign === '+';
+            const isRightOnlyNums = rightBlocks.length > 1 && rightBlocks.every(b => b.classList.contains('num'));
+            const isRightValidVar = rightBlocks.length === 1 && rightBlocks[0].classList.contains('var') && rightBlocks[0].dataset.sign === '+';
+            const isLeftOnlyNums = leftBlocks.length > 1 && leftBlocks.every(b => b.classList.contains('num'));
+            const isLeftVarAndOneBlock = leftBlocks.length === 2 && leftBlocks.some(b => b.classList.contains('var'));
+            const isLeftBracketOnly = leftBlocks.length >= 3 && leftBlocks[0].dataset.val === '(' && leftBlocks[leftBlocks.length-1].dataset.val === ')';
+
+            let calcSide = null, isFinal = false;
+
+            if (isRightOnlyNums && (isLeftValidVar || isLeftVarAndOneBlock || isLeftBracketOnly)) { calcSide = 'right'; isFinal = isLeftValidVar; } 
+            else if (isLeftOnlyNums && isRightValidVar) { calcSide = 'left'; isFinal = true; }
+
+            if (calcSide) {
+                if (!mcqSection.classList.contains('visible')) {
+                    const calcBlocks = calcSide === 'right' ? rightBlocks : leftBlocks;
+                    const expectedAnswer = evaluateZone(calcBlocks); 
+                    renderMCQ(expectedAnswer); mcqSection.classList.add('visible');
+                    mcqSection.dataset.calcSide = calcSide; mcqSection.dataset.isFinal = isFinal;
+
+                    SoundEngine.playPop();
+                    if (!isTimeAttack) {
+                        const bubble = document.getElementById('instruction-text');
+                        if (isFinal) {
+                            bubble.innerHTML = t("太棒了！算出最终答案吧。","Awesome! Calculate the final answer.","Bagus! Kira jawapan akhir di bawah.");
+                        } else {
+                            bubble.innerHTML = t("排得好！先把这部分算出来。","Good! Solve this part first.","Bagus! Selesaikan bahagian ini dahulu.");
+                        }
+                    }
+                }
+            } else { mcqSection.classList.remove('visible'); }
+        }
+
+        function checkMCQ(btn, selectedAns, correctAns, event) {
+            const allBtns = document.querySelectorAll('.mcq-btn'); allBtns.forEach(b => b.style.pointerEvents = 'none');
+            
+            // 🌟 防呆设计：获取安全坐标
+            let clickX = event && event.clientX ? event.clientX : window.innerWidth / 2;
+            let clickY = event && event.clientY ? event.clientY : window.innerHeight / 2;
+
+            if (selectedAns === correctAns) {
+                btn.classList.add('correct');
+                const side = document.getElementById('mcq-section').dataset.calcSide;
+                const isFinal = document.getElementById('mcq-section').dataset.isFinal === 'true';
+                
+                if (isTimeAttack && isFinal) {
+                    timeScore++; 
+                    timeLeft += 10; 
+                    showTimeFloat(10, clickX, clickY); 
+                    document.getElementById('score-text').innerText = `${timeScore} / ${TIME_ATTACK_MAX}`;
+                    
+                    if (timeScore >= TIME_ATTACK_MAX) {
+                        endTimeAttack("victory"); 
+                    } else {
+                        SoundEngine.playWin();
+                        setTimeout(() => { 
+                            if (isTimeAttack) loadNextTimeAttackLevel(); // 🌟 安全守卫
+                        }, 400);
+                    }
+                    return; 
+                }
+
+                if (isFinal) SoundEngine.playWin(); else SoundEngine.playCorrect();
+
+                const numZone = document.getElementById(side === 'right' ? 'zone-right' : 'zone-left');
+                const oppositeZone = document.getElementById(side === 'right' ? 'zone-left' : 'zone-right');
+                
+                setTimeout(() => {
+                    numZone.innerHTML = ''; 
+                    let sign = correctAns < 0 ? '-' : '+'; let val = Math.abs(correctAns);
+                    const resultBlock = createBlock({type: 'num', sign: sign, val: val});
+                    if (isFinal) { resultBlock.classList.add('locked'); resultBlock.style.transform = 'scale(1.2)'; resultBlock.style.animation = 'pulsate 1.5s infinite'; }
+                    
+                    numZone.appendChild(resultBlock); cleanUpSigns(numZone);
+
+                    const oppChildren = Array.from(oppositeZone.children);
+                    if (oppChildren.length >= 3 && oppChildren[0].dataset.val === '(' && oppChildren[oppChildren.length-1].dataset.val === ')') {
+                        oppChildren[0].remove(); oppChildren[oppChildren.length-1].remove();
+                        Array.from(oppositeZone.children).forEach(c => { c.style.animation = 'none'; c.offsetHeight; c.style.animation = 'bridge-pulse 1s'; });
+                        cleanUpSigns(oppositeZone);
+                        if (levels[currentLevelIndex] && levels[currentLevelIndex].stage >= 7) { isStage7Step2Unlocked = true; document.getElementById('hint-badge').style.display = 'flex'; }
+                    }
+                    
+                    document.getElementById('mcq-section').classList.remove('visible');
+                    recordStep(); // 计算得出新数字后记录步骤
+
+                    if (isFinal) {
+                        if (currentLevelIndex < 49 && !completedLevels.includes(currentLevelIndex)) {
+                            completedLevels.push(currentLevelIndex); localStorage.setItem('mathBridgeCompleted', JSON.stringify(completedLevels));
+                        }
+                        
+                        const nextBtn = document.getElementById('btn-next-level');
+                        if (isAutoRun) {
+                            if (autoRunCurrent < autoRunTotal) { nextBtn.innerHTML = `➡️ ${t('下一关','Next','Seterusnya')} (${autoRunCurrent + 1}/${autoRunTotal})`; } 
+                            else { nextBtn.innerHTML = `🏁 ${t('完成','Finish','Selesai')}`; shootConfetti(); }
+                        } else if (currentLevelIndex >= 49) { nextBtn.innerHTML = `🛠️ ${t('再出一题','Create More','Bina Lagi')}`; } 
+                        else { nextBtn.innerHTML = `➡️ ${t('下一关','Next','Seterusnya')}`; }
+
+                        setTimeout(() => {
+                            document.getElementById('success-overlay').classList.add('active');
+                            if(isAutoRun) document.getElementById('progress').style.width = `${(autoRunCurrent / autoRunTotal) * 100}%`;
+                        }, 400);
+                    } else {
+                        const bubble = document.getElementById('instruction-text');
+                        if (levels[currentLevelIndex] && (levels[currentLevelIndex].stage === 6 || (levels[currentLevelIndex].stage >= 7 && oppChildren.length === 0))) {
+                            bubble.innerHTML = t("现在把乘除法移过来吧。","Now move Multiply/Divide.","Seterusnya! Pindahkan Darab/Bahagi pula.");
+                        } else if (levels[currentLevelIndex] && levels[currentLevelIndex].stage >= 7 && oppChildren.length >= 3) {
+                            bubble.innerHTML = t("保护罩破除！移走里面的数字。","Shield broken! Move numbers inside.","Perisai pecah! Pindah nombor di dalam.");
+                        } else {
+                            bubble.innerHTML = t("第一步完成！移走剩下的数字。","Step 1 done! Move remaining numbers.","Langkah seterusnya! Pindah nombor yang tinggal.");
+                        }
+                        bubble.style.animation = 'none'; bubble.offsetHeight; bubble.style.animation = 'bounceIn 0.5s ease';
+                        
+                        if (levels[currentLevelIndex] && levels[currentLevelIndex].stage >= 5) { isStage5Step2Unlocked = true; document.getElementById('hint-badge').style.display = 'flex'; }
+                        if (levels[currentLevelIndex] && levels[currentLevelIndex].stage >= 6) { isStage6Step2Unlocked = true; document.getElementById('hint-badge').style.display = 'flex'; }
+                        updateLocks(); 
+                    }
+                }, 800);
+            } else {
+                SoundEngine.playWrong(); btn.classList.add('wrong');
+                const isFinal = document.getElementById('mcq-section').dataset.isFinal === 'true';
+
+                if (isTimeAttack && isFinal) {
+                    // 极速模式：答错直接显示正确答案并跳过
+                    timeLeft = Math.max(0, timeLeft - 3); 
+                    showTimeFloat(-3, clickX, clickY);
+                    
+                    // 高亮显示正确的按钮
+                    allBtns.forEach(b => {
+                        if (parseFloat(b.innerText) === correctAns) {
+                            b.classList.add('correct');
+                            b.style.transform = 'scale(1.1)';
+                        }
+                    });
+
+                    const bubble = document.getElementById('instruction-text');
+                    bubble.innerHTML = `<span style='color:red;'>${t('错误！正确答案是 ','Wrong! Answer is ','Salah! Jawapan: ')} ${correctAns}</span>`;
+                    bubble.style.animation = 'none'; bubble.offsetHeight; bubble.style.animation = 'shake 0.5s';
+                    
+                    // 🌟 安全守卫：确保在等待期间时间归零了不会强行跳到下一题
+                    setTimeout(() => { 
+                        if (isTimeAttack && timeLeft > 0) loadNextTimeAttackLevel(); 
+                    }, 1200); 
+                } else {
+                    // 其他模式：保持重试机制
+                    const bubble = document.getElementById('instruction-text');
+                    bubble.innerHTML = `<span style='color:red;'>${t('算错啦，再试一次。','Wrong! Try again.','Oops! Kira semula.')}</span>`;
+                    bubble.style.animation = 'none'; bubble.offsetHeight; bubble.style.animation = 'shake 0.5s';
+                    setTimeout(() => { btn.classList.remove('wrong'); allBtns.forEach(b => b.style.pointerEvents = 'auto'); }, 1000);
+                }
+            }
+        }
+
+        function nextLevel() {
+            document.getElementById('success-overlay').classList.remove('active');
+            if (isAutoRun) {
+                if (autoRunCurrent < autoRunTotal) { autoRunCurrent++; currentLevelIndex++; loadLevel(currentLevelIndex); } 
+                else { isAutoRun = false; openCreator(); }
+                return;
+            }
+            if (currentLevelIndex >= 49) { openCreator(); return; }
+
+            currentLevelIndex++;
+            if (currentLevelIndex < 49) { loadLevel(currentLevelIndex); } 
+            else { shootConfetti(); SoundEngine.playWin(); switchScreen('screen-end'); document.body.style.setProperty('--bg-color', '#fffbeb'); }
+        }
+
+        /* ================= 提示模态框逻辑 ================= */
+        let hintPages = [];
+        function showHintModal() {
+            SoundEngine.playPop(); document.getElementById('hint-badge').style.display = 'none';
+            const lvl = levels[currentLevelIndex]; if(!lvl) return;
+            const stage = lvl.stage;
+            hintPages = []; 
+
+            const isMCQVisible = document.getElementById('mcq-section').classList.contains('visible');
+            
+            // 💡 智能读取当前题目的未知数(字母)
+            const vBlock = lvl.left.find(b => b.type === 'var') || {val: 'x'};
+            const vName = vBlock.val;
+
+            // 1. 如果正在等待选择答案阶段
+            if (isMCQVisible) {
+                hintPages.push({
+                    title: "💡 " + t("魔法笔记 (计算时刻)","Magic Notes (Calculate)","Nota Magik (Kira)"),
+                    text: t("等式已经排好啦！现在请在下方选择正确的计算结果。","The equation is set! Now choose the correct result below.","Persamaan sudah sedia! Pilih jawapan yang betul di bawah."),
+                    visual: "🔢 = ❓"
+                });
+            }
+            // 2. 动态读取当前进度与真实题目数据
+            else if (stage === 1) {
+                const targetNum = lvl.left.find(b => b.type !== 'var'); 
+                if (targetNum) {
+                    const sign = targetNum.sign === '-' ? '-' : '+'; const val = targetNum.val; const oppSign = sign === '+' ? '-' : '+';
+                    hintPages.push({
+                        title: "💡 " + t("魔法笔记 (加与减)","Magic Notes (Add & Sub)","Nota Magik (+ & -)"),
+                        text: t(`数字过桥，符号会大变身！<br>加(+)变成减(-)，减(-)变成加(+)。`,`Sign changes across the bridge!<br>Plus(+) to Minus(-), Minus(-) to Plus(+).`,`Simbol bertukar melepasi jambatan!<br>Tambah(+) jadi Tolak(-).`),
+                        visual: `<span class='red'>${sign} ${val}</span> &nbsp;🔄&nbsp; <span class='green'>${oppSign} ${val}</span>`
+                    });
+                } else {
+                    hintPages.push({ title: "💡 " + t("魔法笔记","Magic Notes","Nota Magik"), text: t("移走数字，让字母单独留在一边！","Move numbers to leave the variable alone!","Pindah nombor supaya huruf bersendirian!"), visual: "✨" });
+                }
+            } 
+            else if (stage === 2) {
+                const opBlock = lvl.left.find(b => b.type === 'num-op');
+                if (opBlock) {
+                    const sign = opBlock.sign === '*' ? '×' : '÷'; const oppSign = opBlock.sign === '*' ? '÷' : '×'; const val = opBlock.val;
+                    hintPages.push({
+                        title: "💡 " + t("魔法笔记 (乘与除)","Magic Notes (Mul & Div)","Nota Magik (× & ÷)"),
+                        text: t(`乘法和除法过桥也会互换哦！<br>乘(×)变成除(÷)，除(÷)变成乘(×)。`,`Multiply and Divide swap across the bridge!`,`Darab dan Bahagi bertukar melepasi jambatan!`),
+                        visual: `<span class='red'>${sign} ${val}</span> &nbsp;🔄&nbsp; <span class='green'>${oppSign} ${val}</span>`
+                    });
+                } else {
+                    hintPages.push({ title: "💡 " + t("魔法笔记","Magic Notes","Nota Magik"), text: t("移走数字，让字母单独留在一边！","Move numbers to leave the variable alone!","Pindah nombor supaya huruf bersendirian!"), visual: "✨" });
+                }
+            }
+            else if (stage === 3) {
+                if (isStage3Step2Unlocked) {
+                    hintPages.push({
+                        title: "💡 " + t("魔法笔记 (第二步)","Magic Notes (Step 2)","Nota Magik (Langkah 2)"),
+                        text: t(`字母 <b>${vName}</b> 已经变成正数并且安全啦！<br>现在把剩下的数字移到另一边，让字母单独留下！`,`The variable ${vName} is positive and safe!<br>Now move the numbers to the other side to leave the variable alone!`,`Huruf ${vName} sudah positif dan selamat!<br>Kini pindahkan nombor ke sebelah sana!`),
+                        visual: `➡️ 🔢`
+                    });
+                } else {
+                    hintPages.push({
+                        title: "💡 " + t("魔法笔记 (救出未知数)","Magic Notes (Save Var)","Nota Magik (Selamatkan Huruf)"),
+                        text: t(`当字母带有减号(-)时，它会很伤心。<br>请先把字母搬过桥变成正数(+)！`,`When a variable has a minus(-), it's sad.<br>Move it across the bridge first to make it positive(+) !`, `Apabila huruf ada tolak(-), ia bersedih.<br>Pindahkannya dahulu supaya ia jadi tambah(+) !` ),
+                        visual: `<span class='red'>- ${vName}</span> &nbsp;🔄&nbsp; <span class='green'>+ ${vName}</span>`
+                    });
+                }
+            }
+            else if (stage === 4) {
+                if (isStage4Step2Unlocked) {
+                    hintPages.push({
+                        title: "💡 " + t("魔法笔记 (第二步)","Magic Notes (Step 2)","Nota Magik (Langkah 2)"),
+                        text: t(`除法字母 <b>${vName}</b> 已经解救成功！<br>现在把剩下的数字移到另一边。`,`The divided variable ${vName} is saved!<br>Now move the remaining numbers to the other side.`,`Huruf bahagi ${vName} telah diselamatkan!<br>Kini pindahkan nombor yang tinggal.`),
+                        visual: `➡️ 🔢`
+                    });
+                } else {
+                    hintPages.push({
+                        title: "💡 " + t("魔法笔记 (解救除法)","Magic Notes (Div Var)","Nota Magik (Bahagi Huruf)"),
+                        text: t(`当字母在除号(÷)后面时，情况很危险。<br>请先把它搬过桥变成乘号(×)！`,`When a variable is being divided (÷), it's stuck.<br>Move it across first to make it multiply(×)!`, `Apabila huruf dibahagi(÷), ia terperangkap.<br>Pindahkannya dahulu supaya menjadi darab(×)!`),
+                        visual: `<span class='red'>÷ ${vName}</span> &nbsp;🔄&nbsp; <span class='green'>× ${vName}</span>`
+                    });
+                }
+            }
+            else if (stage === 5) {
+                if (isStage5Step2Unlocked) {
+                    hintPages.push({
+                        title: "💡 " + t("魔法笔记 (第二步)","Magic Notes (Step 2)","Nota Magik (Langkah 2)"),
+                        text: t("很好！第一步排队完成了。<br>现在继续把剩下的数字搬过去，让字母单独留下来！","Great! First queue is done.<br>Now move the rest of the numbers across!","Bagus! Beratur pertama selesai.<br>Kini pindahkan nombor yang tinggal!"),
+                        visual: `➡️ 🔢`
+                    });
+                } else {
+                    const nums = lvl.left.filter(b => b.type === 'num' || b.type === 'num-op');
+                    let vis = `<span class='red'>+ 5 - 2</span> &nbsp;👉&nbsp; <span class='green'>- 5 + 2</span>`;
+                    if(nums.length >= 2) {
+                        let s1 = getDisplaySign(nums[0].sign); let v1 = nums[0].val;
+                        let s2 = getDisplaySign(nums[1].sign); let v2 = nums[1].val;
+                        vis = `<span class='red'>${s1} ${v1} &nbsp; ${s2} ${v2}</span> &nbsp;👉&nbsp; <span class='green'>${t('先搬','Move','Pindah')} ${s1} ${v1} &nbsp; ${t('或','or','atau')} &nbsp; ${s2} ${v2}</span>`;
+                    }
+                    hintPages.push({
+                        title: "💡 " + t("魔法笔记 (同类排队)","Magic Notes (Same Type)","Nota Magik (Sama Jenis)"),
+                        text: t(`遇到同类符号(都是加减，或都是乘除)时，<br>可以自由选择外侧的数字排队过桥！`,`With same-type operations (+/- or ×/÷),<br>move the outer numbers one by one across the bridge!`,`Untuk operasi sama (+/- atau ×/÷),<br>pindahkan nombor luar satu persatu merentasi jambatan!`),
+                        visual: vis
+                    });
+                }
+            }
+            else if (stage === 6) {
+                const addSub = lvl.left.find(b => b.type === 'num' && b.sign !== '*' && b.sign !== '/');
+                const mulDiv = lvl.left.find(b => b.type === 'num-op' || b.sign === '*' || b.sign === '/');
+                
+                let asSign = addSub ? getDisplaySign(addSub.sign) : '+/-'; let asVal = addSub ? addSub.val : '';
+                let mdSign = mulDiv ? getDisplaySign(mulDiv.sign) : '×/÷'; let mdVal = mulDiv ? mulDiv.val : '';
+
+                if (isStage6Step2Unlocked) {
+                    hintPages.push({
+                        title: "💡 " + t("魔法笔记 (第二步)","Magic Notes (Step 2)","Nota Magik (Langkah 2)"),
+                        text: t(`加减法已经成功搬走啦！<br>现在轮到搬走乘除法 (<b>${mdSign} ${mdVal}</b>) 了！`,`Plus/Minus are moved!<br>Now it's time to move Multiply/Divide (${mdSign} ${mdVal})!`,`Tambah/Tolak telah dipindahkan!<br>Kini tiba giliran Darab/Bahagi (${mdSign} ${mdVal})!`),
+                        visual: `<span class='red'>${mdSign} ${mdVal}</span> &nbsp;👉&nbsp; <span class='green'>${t('另一边','Other side','Sebelah Sana')}</span>`
+                    });
+                } else {
+                    let vis = `<span class='red'>1️⃣ +/-</span> &nbsp;👉&nbsp; <span class='green'>2️⃣ ×/÷</span>`;
+                    if (addSub && mulDiv) {
+                        vis = `<span class='red'>1️⃣ ${asSign} ${asVal}</span> &nbsp;👉&nbsp; <span class='green'>2️⃣ ${mdSign} ${mdVal}</span>`;
+                    }
+                    hintPages.push({
+                        title: "💡 " + t("魔法笔记 (倒序解题)","Magic Notes (Reverse Order)","Nota Magik (Susunan Terbalik)"),
+                        text: t(`解开混合运算的秘诀是：<b>倒序！</b><br>优先搬走加减法(+/-)，最后才搬乘除法(×/÷)。`,`The secret to mixed equations is reverse order:<br>Move Plus/Minus(+/-) first, then Multiply/Divide(×/÷)!`,`Rahsia untuk pengiraan campuran ialah susunan terbalik:<br>Pindah Tambah/Tolak(+/-) dahulu, baru Darab/Bahagi(×/÷)!`),
+                        visual: vis
+                    });
+                }
+            }
+            else if (stage === 7) {
+                let insideStr = `(${vName} + ?)`;
+                let outsideStr = `× ?`;
+                let bStart = lvl.left.findIndex(b => b.val === '(');
+                let bEnd = lvl.left.findIndex(b => b.val === ')');
+                
+                if (bStart !== -1 && bEnd !== -1) {
+                    let inNum = lvl.left.find((b, i) => b.type && b.type.startsWith('num') && i > bStart && i < bEnd);
+                    let outNum = lvl.left.find((b, i) => b.type && b.type.startsWith('num') && (i < bStart || i > bEnd));
+                    if (inNum) insideStr = `(${vName} ${getDisplaySign(inNum.sign)} ${inNum.val})`;
+                    if (outNum) outsideStr = `${getDisplaySign(outNum.sign)} ${outNum.val}`;
+                }
+
+                if (isStage7Step2Unlocked) {
+                    hintPages.push({
+                        title: "💡 " + t("魔法笔记 (第二步)","Magic Notes (Step 2)","Nota Magik (Langkah 2)"),
+                        text: t(`保护罩已打破！<br>现在可以像平时一样，把里面的数字移走了。`,`Shield broken!<br>Now you can move the numbers inside normally.`,`Perisai pecah!<br>Kini anda boleh memindahkan nombor di dalam seperti biasa.`),
+                        visual: `➡️ ${insideStr.replace('(','').replace(')','')}`
+                    });
+                } else {
+                    hintPages.push({
+                        title: "💡 " + t("魔法笔记 (打破保护罩)","Magic Notes (Brackets)","Nota Magik (Kurungan)"),
+                        text: t(`括号( )就像一个保护罩，里面的数字暂时不能动。<br>必须先搬走<b>括号外面</b>的数字哦！`,`Brackets ( ) act like a shield. You must move the numbers OUTSIDE the brackets first!`,`Kurungan ( ) adalah perisai. Anda mesti memindahkan nombor di LUAR kurungan dahulu!`),
+                        visual: `<span class='red'>${insideStr}</span> ${outsideStr} &nbsp;👉&nbsp; <span class='green'>${t('搬走','Move','Pindah')} ${outsideStr}</span>`
+                    });
+                }
+            }
+
+            // Fallback for safety
+            if (hintPages.length === 0) {
+                hintPages.push({ title: "💡 " + t("魔法笔记","Magic Notes","Nota Magik"), text: t("继续努力发现规律！","Keep trying to find the pattern!","Teruskan usaha mencari pola!"), visual: "✨" });
+            }
+            
+            document.getElementById('hint-title').innerHTML = hintPages[0].title;
+            document.getElementById('hint-text').innerHTML = hintPages[0].text;
+            document.getElementById('hint-visual').innerHTML = hintPages[0].visual;
+            document.getElementById('hint-btn-area').innerHTML = `<button class="btn btn-play" style="font-size: 1.2rem; padding: 10px 30px;" onclick="hideHintModal()">${t('明白了!','Got it!','Faham!')}</button>`;
+            document.getElementById('hint-modal').classList.add('active');
+        }
+        function hideHintModal() { document.getElementById('hint-modal').classList.remove('active'); }
+
+        /* ================= 🛠️ 出题与自动生成系统 ================= */
+        let creatorTokens = [];
+        function openCreator() {
+            SoundEngine.playPop(); creatorTokens = []; document.getElementById('creator-error').style.display = 'none'; 
+            updateCreatorDisplay(); switchScreen('screen-creator');
+        }
+        function addToken(val) {
+            if (/\d/.test(val) && creatorTokens.length > 0 && /\d/.test(creatorTokens[creatorTokens.length - 1])) creatorTokens[creatorTokens.length - 1] += val;
+            else creatorTokens.push(val); updateCreatorDisplay();
+        }
+        function addVarToken() { const vars = ['x', 'y', 'm', 'p', 'k', 'q']; creatorTokens.push(vars[Math.floor(Math.random() * vars.length)]); updateCreatorDisplay(); }
+        function delToken() {
+            if (creatorTokens.length === 0) return; let last = creatorTokens[creatorTokens.length - 1];
+            if (/\d/.test(last) && last.length > 1) creatorTokens[creatorTokens.length - 1] = last.slice(0, -1); else creatorTokens.pop(); updateCreatorDisplay();
+        }
+        function updateCreatorDisplay() {
+            const display = document.getElementById('creator-display');
+            display.innerHTML = creatorTokens.length === 0 ? '<span style="color:#cbd5e1;">( x + 2 ) × 3 = 15</span>' : creatorTokens.join(' ');
+        }
+        function showCreatorError(msg) {
+            SoundEngine.playError(); const errDiv = document.getElementById('creator-error');
+            errDiv.innerHTML = "⚠️ " + msg; errDiv.style.display = 'block'; errDiv.style.animation = 'none'; errDiv.offsetHeight; errDiv.style.animation = 'shake 0.5s';
+        }
+
+        function handleCreatorSubmit() {
+            document.getElementById('creator-error').style.display = 'none';
+            const eqIdx = creatorTokens.indexOf('=');
+            if (eqIdx === -1) return showCreatorError(t("请记得输入等号 = 哦！","Please add '=' sign!","Sila masukkan simbol '='!"));
+            const leftT = creatorTokens.slice(0, eqIdx), rightT = creatorTokens.slice(eqIdx + 1);
+            if (rightT.length === 0 || leftT.length === 0) return showCreatorError(t("方程式不完整！","Incomplete equation!","Persamaan tidak lengkap!"));
+            const varName = leftT.find(t => /[a-z]/i.test(t));
+            if (!varName) return showCreatorError(t("忘记放未知数啦(❓)！","Missing variable (❓)!","Tiada pembolehubah (❓)!"));
+            if (leftT.filter(t => t === '(').length !== leftT.filter(t => t === ')').length) return showCreatorError(t("括号不匹配！","Unbalanced brackets!","Kurungan tidak seimbang!"));
+
+            let rightVal;
+            try { rightVal = eval(rightT.map(t => t==='×'?'*':t==='÷'?'/':t).join('')); if (isNaN(rightVal)) throw new Error(); } 
+            catch(e) { return showCreatorError(t("等号右边有错误。","Right side error.","Ralat di sebelah kanan.")); }
+
+            let f0, f1;
+            try {
+                let str0 = leftT.map(t => t === varName ? '(0)' : (t==='×'?'*':t==='÷'?'/':t)).join('');
+                let str1 = leftT.map(t => t === varName ? '(1)' : (t==='×'?'*':t==='÷'?'/':t)).join('');
+                f0 = eval(str0); f1 = eval(str1);
+            } catch(e) { return showCreatorError(t("符号排列错误。","Symbol order error.","Susunan simbol salah.")); }
+
+            const slope = f1 - f0;
+            if (!isFinite(slope) || slope === 0) return showCreatorError(t("字母不影响答案！","Variable doesn't affect answer!","Huruf tidak kesan jawapan!"));
+            
+            let ans = (rightVal - f0) / slope;
+            
+            // 🛑 拦截小数答案
+            if (Math.abs(ans - Math.round(ans)) > 0.001) {
+                return showCreatorError(t("答案是小数！目前只支持整数答案哦。","Decimal answer! Only integers are supported for now.","Jawapan perpuluhan! Hanya nombor bulat disokong buat masa ini."));
+            }
+            ans = Math.round(ans);
+
+            // 🛑 拦截负数答案 (小学阶段保护机制)
+            if (ans < 0) {
+                return showCreatorError(t("答案是负数！小学阶段先不挑战负数哦。","Answer is negative! Let's stick to positive numbers.","Jawapan negatif! Sila guna nombor positif sahaja."));
+            }
+
+            let leftBlocks = [], currentSign = '+';
+            for (let i = 0; i < leftT.length; i++) {
+                let t = leftT[i];
+                if (['+', '-', '×', '÷'].includes(t)) { currentSign = t === '×' ? '*' : t === '÷' ? '/' : t; } 
+                else if (t === '(' || t === ')') { leftBlocks.push({type: 'bracket', val: t}); if (t === '(') currentSign = '+'; } 
+                else if (/[a-z]/i.test(t)) { leftBlocks.push({type: 'var', val: t, sign: currentSign}); currentSign = '+'; } 
+                else { leftBlocks.push({type: (currentSign === '*' || currentSign === '/') ? 'num-op' : 'num', val: Number(t), sign: currentSign}); currentSign = '+'; }
+            }
+
+            // 智能判断自定义题目的难度阶段，以匹配正确的魔法笔记！
+            let determinedStage = 1;
+            const hasBracket = leftBlocks.some(b => b.type === 'bracket');
+            const hasMulDiv = leftBlocks.some(b => b.sign === '*' || b.sign === '/');
+            const hasAddSub = leftBlocks.some(b => b.sign === '+' || b.sign === '-');
+            const hasSickVar = leftBlocks.some(b => b.type === 'var' && (b.sign === '-' || b.sign === '/'));
+            
+            if (hasBracket) determinedStage = 7;
+            else if (hasMulDiv && hasAddSub) determinedStage = 6;
+            else if (hasMulDiv) determinedStage = 2;
+            else if (hasSickVar) determinedStage = 3;
+            else determinedStage = 1;
+
+            levels.push({ stage: determinedStage, instruction: { zh: "专属出题挑战！", en: "Custom Maker Challenge!", bm: "Cabaran Ciptaan Khas!" }, left: leftBlocks, right: [{type: 'num', sign: '+', val: rightVal}], answer: ans });
+            isAutoRun = false; currentLevelIndex = levels.length - 1; loadLevel(currentLevelIndex); switchScreen('screen-game');
+        }
+
+        function openAutoGenModal() {
+            SoundEngine.playPop(); const container = document.getElementById('stage-toggles'); container.innerHTML = '';
+            for (let i = 1; i <= 7; i++) {
+                const btn = document.createElement('button'); btn.className = 'stage-toggle-btn'; if (i === 1) btn.classList.add('selected');
+                btn.innerText = `Stage ${i}`; btn.onclick = () => btn.classList.toggle('selected'); container.appendChild(btn);
+            }
+            const numInput = document.getElementById('auto-count'); numInput.value = 5;
+            numInput.oninput = () => { if(numInput.value > 10) numInput.value = 10; if(numInput.value < 1) numInput.value = 1; };
+            document.getElementById('auto-gen-modal').classList.add('active');
+        }
+        function closeAutoGenModal() { document.getElementById('auto-gen-modal').classList.remove('active'); }
+
+        function startAutoGen() {
+            const count = parseInt(document.getElementById('auto-count').value) || 5;
+            const stages = Array.from(document.querySelectorAll('.stage-toggle-btn.selected')).map(b => parseInt(b.innerText.match(/\d+/)[0]));
+            if (stages.length === 0) return alert(t("请至少选择一个阶段！","Select at least one stage!","Pilih satu tahap!"));
+            closeAutoGenModal();
+
+            const startIndex = levels.length;
+            for (let i = 0; i < count; i++) levels.push(generateRandomLevel(stages));
+            isAutoRun = true; autoRunTotal = count; autoRunCurrent = 1; currentLevelIndex = startIndex;
+            loadLevel(currentLevelIndex); switchScreen('screen-game');
+        }
+
+        function generateRandomLevel(allowedStages) {
+            const stage = allowedStages[Math.floor(Math.random() * allowedStages.length)];
+            const vars = ['x', 'y', 'm', 'p', 'k', 'q']; const v = vars[Math.floor(Math.random() * vars.length)];
+            let left = [], right = [], ans = 0;
+            const rand = (min, max) => Math.floor(Math.random() * (max - min + 1)) + min;
+
+            if (stage === 1) { 
+                let A = rand(2, 20); let isAdd = Math.random() > 0.5; ans = rand(2, 20); let B = isAdd ? ans + A : ans - A;
+                if (B <= 0) { isAdd = true; B = ans + A; } 
+                left = [{type: 'var', val: v, sign: '+'}, {type: 'num', sign: isAdd ? '+' : '-', val: A}]; right = [{type: 'num', sign: '+', val: B}];
+            } else if (stage === 2) { 
+                 if (Math.random() > 0.5) { 
+                     ans = rand(2, 12); let A = rand(2, 10); 
+                     left = [{type: 'var', val: v, sign: '+'}, {type: 'num-op', sign: '*', val: A}]; right = [{type: 'num', sign: '+', val: ans * A}]; 
+                 } 
+                 else { 
+                     let A = rand(2, 10); let B_val = rand(2, 10); ans = A * B_val; 
+                     left = [{type: 'var', val: v, sign: '+'}, {type: 'num-op', sign: '/', val: A}]; right = [{type: 'num', sign: '+', val: B_val}]; 
+                 }
+            } else if (stage === 3) { 
+                 let B_val = rand(2, 20); ans = rand(2, 20); let A = B_val + ans; 
+                 left = [{type: 'num', sign: '+', val: A}, {type: 'var', val: v, sign: '-'}]; right = [{type: 'num', sign: '+', val: B_val}];
+            } else if (stage === 4) { 
+                 let B_val = rand(2, 10); ans = rand(2, 10); let A = B_val * ans; 
+                 left = [{type: 'num', sign: '+', val: A}, {type: 'var', val: v, sign: '/'}]; right = [{type: 'num', sign: '+', val: B_val}];
+            } else if (stage === 5) { 
+                 if (Math.random() > 0.5) { 
+                     ans = rand(5, 20); 
+                     let B_val = rand(2, ans - 1); // 🌟 确保 ans > B_val，怎么搬都不会变负数！
+                     let A = rand(2, 15);
+                     
+                     // 🌟 智能拦截：降低 +A 和 -A 是同一个数字的概率 (只有 20% 概率会保留相同数字)
+                     if (A === B_val && Math.random() > 0.2) A += 1;
+
+                     left = [{type: 'var', val: v, sign: '+'}, {type: 'num', sign: '+', val: A}, {type: 'num', sign: '-', val: B_val}]; 
+                     right = [{type: 'num', sign: '+', val: ans + A - B_val}]; 
+                 } 
+                 else { 
+                     ans = rand(2, 10); let A = rand(2, 6); let prod = ans * A; 
+                     let divs = []; 
+                     for(let i=2; i<=prod; i++) {
+                         if(prod%i === 0 && i !== prod) divs.push(i); // 🌟 彻底排除 1 和 自身，杜绝 ÷1 等无聊题目！
+                     }
+                     if (divs.length === 0) divs = [A]; // 兜底保护
+                     
+                     // 🌟 智能拦截：降低 *A 和 ÷A 是同一个数字的概率
+                     let goodDivs = divs.filter(d => d !== A);
+                     let B_val;
+                     if (goodDivs.length > 0 && Math.random() > 0.2) {
+                         B_val = goodDivs[rand(0, goodDivs.length - 1)];
+                     } else {
+                         B_val = divs[rand(0, divs.length - 1)];
+                     }
+
+                     left = [{type: 'var', val: v, sign: '+'}, {type: 'num-op', sign: '*', val: A}, {type: 'num-op', sign: '/', val: B_val}]; 
+                     right = [{type: 'num', sign: '+', val: prod / B_val}]; 
+                 }
+            } else if (stage === 6) { 
+                 ans = rand(2, 10); let A = rand(2, 6); let B_val = rand(2, 20); let isAdd = Math.random() > 0.5;
+                 if (!isAdd) { while (ans * A - B_val <= 0) { B_val = rand(2, 10); A = rand(4, 10); } }
+                 left = [{type: 'var', val: v, sign: '+'}, {type: 'num-op', sign: '*', val: A}, {type: 'num', sign: isAdd ? '+' : '-', val: B_val}]; right = [{type: 'num', sign: '+', val: isAdd ? (ans * A + B_val) : (ans * A - B_val)}];
+            } else if (stage === 7) { 
+                 ans = rand(2, 10); let A = rand(2, 10); let B_val = rand(2, 5); let isAdd = Math.random() > 0.5;
+                 if (!isAdd) { while (ans - A <= 0) { ans = rand(5, 15); A = rand(2, ans-1); } }
+                 left = [{type: 'bracket', val: '('}, {type: 'var', val: v, sign: '+'}, {type: 'num', sign: isAdd ? '+' : '-', val: A}, {type: 'bracket', val: ')'}, {type: 'num-op', sign: '*', val: B_val}]; right = [{type: 'num', sign: '+', val: (isAdd ? (ans + A) : (ans - A)) * B_val}];
+            }
+            return { stage: stage, instruction: { zh: "随机生成的专属挑战！", en: "Random Auto Challenge!", bm: "Cabaran Rawak Magik!" }, left: left, right: right, answer: ans };
+        }
+    </script>
+</body>
+</html>
